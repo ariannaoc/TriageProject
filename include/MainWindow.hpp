@@ -1,5 +1,6 @@
 #pragma once
 #include <QMainWindow>
+#include <QResizeEvent>
 #include <QStackedWidget>
 #include <QLabel>
 #include <QVector>
@@ -10,10 +11,12 @@
 #include "FormularioPacienteWidget.hpp"
 
 class ApiClient;
+class QButtonGroup;
+class QHBoxLayout;
 class QTableWidget;
 class QPushButton;
-class QComboBox;
 class QScrollArea;
+class QVBoxLayout;
 class BarraOcupacionWidget;
 
 class MainWindow : public QMainWindow {
@@ -23,6 +26,9 @@ class MainWindow : public QMainWindow {
         bool ingresado = false;
         int id = 0;
     };
+
+protected:
+    void resizeEvent(QResizeEvent* event) override;
 
 private:
     ApiClient* api;
@@ -34,6 +40,9 @@ private:
     LoginWidget* vistaLoginCentro;
     QWidget* vistaDashboardCentro;
     QScrollArea* scrollDashboard;
+    QVBoxLayout* layoutDashboard = nullptr;
+    QHBoxLayout* layCabecera = nullptr;
+    QHBoxLayout* cabeceraTabla = nullptr;
 
     // Cabecera del dashboard
     QLabel* lblTituloDashboard;
@@ -54,7 +63,7 @@ private:
 
     // Gestión de pacientes
     QTableWidget* tablaPendientes;
-    QComboBox* comboFiltroPacientes;
+    QButtonGroup* grupoFiltro = nullptr;
     static constexpr int columnaAcciones = 8;
     QVector<FilaPaciente> filasPacientes;
     QVector<PacienteTemp> pendientesActuales;

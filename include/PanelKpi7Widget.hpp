@@ -10,7 +10,7 @@
 
 #include "ModelosApi.hpp"
 
-class QComboBox;
+class QButtonGroup;
 class QLabel;
 class QTableWidget;
 class GraficoLineasTendenciasWidget;
@@ -29,14 +29,14 @@ signals:
     void solicitarTendencias(int days);
 
 private slots:
-    void onRangeChanged(int index);
+    void onRangeChanged(int days);
 
 private:
     void reconstruir();
 
     int m_centerId;
 
-    QComboBox* m_combo    = nullptr;
+    QButtonGroup* grupoRango = nullptr;
     QLabel* m_lblResumen  = nullptr;
     QLabel* m_lblSinDatos = nullptr;
     GraficoLineasTendenciasWidget* m_grafico = nullptr;

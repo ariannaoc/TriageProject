@@ -6,7 +6,8 @@
 #include "PanelKpi7Widget.hpp"
 
 #include <QAbstractItemView>
-#include <QComboBox>
+#include <QBoxLayout>
+#include <QButtonGroup>
 #include <QCryptographicHash>
 #include <QDialog>
 #include <QFrame>
@@ -19,6 +20,7 @@
 #include <QPalette>
 #include <QPushButton>
 #include <QScrollArea>
+#include <QSizePolicy>
 #include <QShortcut>
 #include <QTabWidget>
 #include <QTableWidget>
@@ -26,48 +28,9 @@
 #include <QTimer>
 #include <QVBoxLayout>
 
-namespace {
+#include "FlowLayout.hpp"
 
-const QString kEstiloDashboard = QStringLiteral(R"(
-QWidget#vistaDashboard { background: #F4F6F9; }
-QFrame#tarjeta { background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 12px; }
-QLabel#tituloCentro { font-size: 22px; font-weight: 700; color: #0F172A; }
-QLabel#subtituloCentro { font-size: 13px; color: #64748B; }
-QLabel#tituloTarjeta { font-size: 15px; font-weight: 700; color: #0F172A; }
-QLabel#tituloKpi { font-size: 12px; font-weight: 700; color: #64748B; }
-QLabel#valorKpi { font-size: 26px; font-weight: 700; color: #0F172A; }
-QLabel#badgeNeutro, QLabel#badgeEspera, QLabel#badgeIngresado,
-QLabel#badgeNivel1, QLabel#badgeNivel2, QLabel#badgeNivel3,
-QLabel#badgeNivel4, QLabel#badgeNivel5 {
-    padding: 4px 10px; border-radius: 10px; font-size: 12px; font-weight: 700;
-}
-QLabel#badgeNeutro { background: #F1F5F9; color: #475569; }
-QLabel#badgeEspera { background: #FEF3C7; color: #92400E; }
-QLabel#badgeIngresado { background: #DCFCE7; color: #166534; }
-QLabel#badgeNivel1 { background: #FEE2E2; color: #B91C1C; }
-QLabel#badgeNivel2 { background: #FFEDD5; color: #C2410C; }
-QLabel#badgeNivel3 { background: #FEF9C3; color: #A16207; }
-QLabel#badgeNivel4 { background: #DCFCE7; color: #15803D; }
-QLabel#badgeNivel5 { background: #DBEAFE; color: #1D4ED8; }
-QPushButton#btnActualizar { background: #0F766E; color: #FFFFFF; border: none; border-radius: 8px; padding: 8px 14px; font-weight: 700; }
-QPushButton#btnActualizar:hover { background: #115E59; }
-QPushButton#btnKpis { background: #FFFFFF; color: #0F766E; border: 1px solid #99F6E4; border-radius: 8px; padding: 8px 14px; font-weight: 700; }
-QPushButton#btnKpis:hover { background: #F0FDFA; }
-QPushButton#btnSalir { background: #FFFFFF; color: #DC2626; border: 1px solid #FECACA; border-radius: 8px; padding: 8px 14px; font-weight: 700; }
-QPushButton#btnSalir:hover { background: #FEF2F2; }
-QPushButton#btnIngresar { background: #10B981; color: #FFFFFF; border: none; border-radius: 8px; padding: 6px 12px; font-weight: 700; }
-QPushButton#btnIngresar:hover { background: #059669; }
-QPushButton#btnDarAlta { background: #FFFFFF; color: #2563EB; border: 1px solid #BFDBFE; border-radius: 8px; padding: 6px 12px; font-weight: 700; }
-QPushButton#btnDarAlta:hover { background: #EFF6FF; }
-QPushButton:disabled { background: #E2E8F0; color: #94A3B8; border-color: #E2E8F0; }
-QComboBox#comboFiltro { background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 8px; padding: 6px 10px; color: #334155; }
-QTableWidget#tablaPacientes { background: #FFFFFF; border: none; gridline-color: transparent; selection-background-color: #DBEAFE; selection-color: #1E3A8A; }
-QTableWidget#tablaPacientes::item { border-bottom: 1px solid #EEF2F7; padding-left: 10px; color: #334155; }
-QTableWidget#tablaPacientes::item:hover { background: #F8FAFC; }
-QTableWidget#tablaPacientes::item:selected { background: #DBEAFE; color: #1E3A8A; }
-QHeaderView::section { background: #F8FAFC; color: #475569; font-weight: 700; border: none; border-bottom: 1px solid #E2E8F0; padding: 10px 8px; }
-QScrollArea#scrollDashboard { background: #F4F6F9; border: none; }
-)");
+namespace {
 
 QFrame* crearTarjeta(QWidget* parent) {
     auto* tarjeta = new QFrame(parent);
@@ -86,19 +49,25 @@ QLabel* crearBadge(QWidget* parent, const QString& texto, const QString& objectN
     auto* badge = new QLabel(texto, parent);
     badge->setObjectName(objectName);
     badge->setAlignment(Qt::AlignCenter);
+    badge->setWordWrap(true);
+    badge->setMinimumWidth(0);
     return badge;
 }
 
 QFrame* crearTarjetaKpi(const QString& titulo, const QString& valor, QWidget* parent, QLabel*& etiquetaValor) {
     auto* tarjeta = crearTarjeta(parent);
+    tarjeta->setMinimumWidth(0);
+    tarjeta->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Preferred);
     auto* layout = new QVBoxLayout(tarjeta);
     layout->setContentsMargins(18, 14, 18, 14);
     layout->setSpacing(4);
 
     auto* lblTitulo = new QLabel(titulo, tarjeta);
     lblTitulo->setObjectName("tituloKpi");
+    lblTitulo->setWordWrap(true);
     etiquetaValor = new QLabel(valor, tarjeta);
     etiquetaValor->setObjectName("valorKpi");
+    etiquetaValor->setWordWrap(true);
 
     layout->addWidget(lblTitulo);
     layout->addWidget(etiquetaValor);
@@ -138,7 +107,12 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent),
     vistaModuloPaciente->setApiClient(api);
 
     vistaLoginCentro = new LoginWidget(api, &arbolCentros, this);
-    pilaVistas->addWidget(vistaLoginCentro);
+    auto* scrollLogin = new QScrollArea(this);
+    scrollLogin->setWidgetResizable(true);
+    scrollLogin->setFrameShape(QFrame::NoFrame);
+    scrollLogin->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    scrollLogin->setWidget(vistaLoginCentro);
+    pilaVistas->addWidget(scrollLogin);
 
     configurarVistaDashboardPlaceholder();
 
@@ -181,6 +155,24 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent),
     });
 }
 
+void MainWindow::resizeEvent(QResizeEvent* event) {
+    QMainWindow::resizeEvent(event);
+
+    const bool esMovil = width() < 900;
+    const QBoxLayout::Direction direccion =
+        esMovil ? QBoxLayout::TopToBottom : QBoxLayout::LeftToRight;
+    if (layCabecera != nullptr) {
+        layCabecera->setDirection(direccion);
+    }
+    if (cabeceraTabla != nullptr) {
+        cabeceraTabla->setDirection(direccion);
+    }
+    if (layoutDashboard != nullptr) {
+        const int margen = esMovil ? 12 : 24;
+        layoutDashboard->setContentsMargins(margen, margen, margen, margen);
+    }
+}
+
 void MainWindow::precargarCentrosMerida() {
     QString hashDefault = QString(QCryptographicHash::hash("1234", QCryptographicHash::Sha256).toHex());
 
@@ -205,6 +197,7 @@ void MainWindow::configurarVistaMain() {
     auto* scrollMain = new QScrollArea(this);
     scrollMain->setWidgetResizable(true);
     scrollMain->setFrameShape(QFrame::NoFrame);
+    scrollMain->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     scrollMain->setWidget(v);
 
     vistaMain = scrollMain;
@@ -224,26 +217,28 @@ void MainWindow::configurarVistaPacientePlaceholder() {
 void MainWindow::configurarVistaDashboardPlaceholder() {
     vistaDashboardCentro = new QWidget(this);
     vistaDashboardCentro->setObjectName("vistaDashboard");
-    vistaDashboardCentro->setStyleSheet(kEstiloDashboard);
-    vistaDashboardCentro->setMinimumWidth(760);
+    vistaDashboardCentro->setAttribute(Qt::WA_StyledBackground, true);
+    vistaDashboardCentro->setMinimumWidth(0);
 
-    auto* layout = new QVBoxLayout(vistaDashboardCentro);
-    layout->setContentsMargins(24, 24, 24, 24);
-    layout->setSpacing(18);
+    layoutDashboard = new QVBoxLayout(vistaDashboardCentro);
+    layoutDashboard->setContentsMargins(24, 24, 24, 24);
+    layoutDashboard->setSpacing(16);
 
     auto* cabecera = crearTarjeta(vistaDashboardCentro);
-    auto* layCabecera = new QHBoxLayout(cabecera);
-    layCabecera->setContentsMargins(22, 20, 22, 20);
-    layCabecera->setSpacing(24);
+    layCabecera = new QHBoxLayout(cabecera);
+    layCabecera->setContentsMargins(20, 18, 20, 18);
+    layCabecera->setSpacing(20);
 
     auto* bloqueTitulo = new QVBoxLayout();
     bloqueTitulo->setSpacing(8);
     lblTituloDashboard = new QLabel("Dashboard del Centro de Salud", cabecera);
     lblTituloDashboard->setObjectName("tituloCentro");
+    lblTituloDashboard->setWordWrap(true);
     lblDetalleCentroDashboard = new QLabel("Gestión de triaje y ocupación en tiempo real", cabecera);
     lblDetalleCentroDashboard->setObjectName("subtituloCentro");
+    lblDetalleCentroDashboard->setWordWrap(true);
 
-    auto* badges = new QHBoxLayout();
+    auto* badges = new FlowLayout();
     badges->setSpacing(8);
     badgeCategoria = crearBadge(cabecera, "Categoría: -", "badgeNeutro");
     badgeNivelMax = crearBadge(cabecera, "Nivel Máx MPPS: -", "badgeNeutro");
@@ -251,7 +246,6 @@ void MainWindow::configurarVistaDashboardPlaceholder() {
     badges->addWidget(badgeCategoria);
     badges->addWidget(badgeNivelMax);
     badges->addWidget(badgeCamas);
-    badges->addStretch(1);
 
     bloqueTitulo->addWidget(lblTituloDashboard);
     bloqueTitulo->addWidget(lblDetalleCentroDashboard);
@@ -260,17 +254,17 @@ void MainWindow::configurarVistaDashboardPlaceholder() {
     auto* bloqueCapacidad = new QVBoxLayout();
     bloqueCapacidad->setSpacing(10);
     barraOcupacion = new BarraOcupacionWidget(cabecera);
-    barraOcupacion->setMinimumWidth(340);
+    barraOcupacion->setMinimumWidth(0);
 
-    auto* accionesRapidas = new QHBoxLayout();
+    auto* accionesRapidas = new FlowLayout();
     accionesRapidas->setSpacing(8);
     btnActualizarPendientes = new QPushButton("Actualizar lista", cabecera);
     btnActualizarPendientes->setObjectName("btnActualizar");
+    btnActualizarPendientes->setProperty("primario", true);
     btnVerTodosKpis = new QPushButton("Ver todos los KPIs", cabecera);
     btnVerTodosKpis->setObjectName("btnKpis");
     auto* btnCerrarSesion = new QPushButton("Cerrar sesión", cabecera);
     btnCerrarSesion->setObjectName("btnSalir");
-    accionesRapidas->addStretch(1);
     accionesRapidas->addWidget(btnActualizarPendientes);
     accionesRapidas->addWidget(btnVerTodosKpis);
     accionesRapidas->addWidget(btnCerrarSesion);
@@ -280,46 +274,62 @@ void MainWindow::configurarVistaDashboardPlaceholder() {
 
     layCabecera->addLayout(bloqueTitulo, 1);
     layCabecera->addLayout(bloqueCapacidad, 0);
-    layout->addWidget(cabecera);
+    layoutDashboard->addWidget(cabecera);
 
-    auto* filaKpis = new QGridLayout();
+    auto* filaKpis = new FlowLayout();
     filaKpis->setSpacing(16);
     filaKpis->addWidget(crearTarjetaKpi("Pacientes en espera", "0", vistaDashboardCentro,
-                                       lblKpiPendientes), 0, 0);
+                                        lblKpiPendientes));
     filaKpis->addWidget(crearTarjetaKpi("Pacientes ingresados", "0", vistaDashboardCentro,
-                                       lblKpiIngresados), 0, 1);
+                                        lblKpiIngresados));
     filaKpis->addWidget(crearTarjetaKpi("Camas disponibles", "0", vistaDashboardCentro,
-                                       lblKpiCamas), 0, 2);
+                                        lblKpiCamas));
     filaKpis->addWidget(crearTarjetaKpi("Nivel urgente predominante", "-", vistaDashboardCentro,
-                                       lblKpiUrgencia), 0, 3);
-    layout->addLayout(filaKpis);
+                                        lblKpiUrgencia));
+    layoutDashboard->addLayout(filaKpis);
 
     auto* tarjetaTabla = crearTarjeta(vistaDashboardCentro);
+    tarjetaTabla->setMinimumWidth(0);
     auto* layTabla = new QVBoxLayout(tarjetaTabla);
-    layTabla->setContentsMargins(20, 18, 20, 18);
+    layTabla->setContentsMargins(20, 16, 20, 16);
     layTabla->setSpacing(12);
 
-    auto* cabeceraTabla = new QHBoxLayout();
+    cabeceraTabla = new QHBoxLayout();
     cabeceraTabla->setSpacing(12);
     auto* tituloTabla = new QLabel("Pacientes del Centro", tarjetaTabla);
     tituloTabla->setObjectName("tituloTarjeta");
+    tituloTabla->setWordWrap(true);
     lblEstadoDashboard = new QLabel("Sin pacientes cargados", tarjetaTabla);
     lblEstadoDashboard->setObjectName("subtituloCentro");
+    lblEstadoDashboard->setWordWrap(true);
 
-    comboFiltroPacientes = new QComboBox(tarjetaTabla);
-    comboFiltroPacientes->setObjectName("comboFiltro");
-    comboFiltroPacientes->addItem("Todos los pacientes");
-    comboFiltroPacientes->addItem("En espera");
-    comboFiltroPacientes->addItem("Ingresados");
+    grupoFiltro = new QButtonGroup(this);
+    grupoFiltro->setExclusive(true);
+    auto* filtros = new FlowLayout();
+    filtros->setSpacing(8);
+    auto crearFiltro = [this, tarjetaTabla, filtros](const QString& texto, int id) {
+        auto* boton = new QPushButton(texto, tarjetaTabla);
+        boton->setProperty("selector", true);
+        boton->setCheckable(true);
+        boton->setCursor(Qt::PointingHandCursor);
+        grupoFiltro->addButton(boton, id);
+        filtros->addWidget(boton);
+        return boton;
+    };
+    crearFiltro("Todos", 0)->setChecked(true);
+    crearFiltro("En espera", 1);
+    crearFiltro("Ingresados", 2);
 
     cabeceraTabla->addWidget(tituloTabla);
     cabeceraTabla->addWidget(lblEstadoDashboard);
     cabeceraTabla->addStretch(1);
-    cabeceraTabla->addWidget(comboFiltroPacientes);
+    cabeceraTabla->addLayout(filtros);
     layTabla->addLayout(cabeceraTabla);
 
     tablaPendientes = new QTableWidget(tarjetaTabla);
     tablaPendientes->setObjectName("tablaPacientes");
+    tablaPendientes->setMinimumWidth(0);
+    tablaPendientes->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
     tablaPendientes->setColumnCount(9);
     tablaPendientes->setHorizontalHeaderLabels({
         "ID", "Cédula", "Paciente", "Edad", "Nivel", "Puntaje",
@@ -329,31 +339,30 @@ void MainWindow::configurarVistaDashboardPlaceholder() {
     tablaPendientes->setEditTriggers(QAbstractItemView::NoEditTriggers);
     tablaPendientes->setAlternatingRowColors(true);
     tablaPendientes->setShowGrid(false);
+    tablaPendientes->setHorizontalScrollMode(QAbstractItemView::ScrollPerPixel);
+    tablaPendientes->setHorizontalScrollBarPolicy(Qt::ScrollBarAsNeeded);
     tablaPendientes->verticalHeader()->setVisible(false);
     tablaPendientes->verticalHeader()->setDefaultSectionSize(46);
     tablaPendientes->horizontalHeader()->setHighlightSections(false);
-    tablaPendientes->horizontalHeader()->setSectionResizeMode(6, QHeaderView::Stretch);
-    tablaPendientes->setColumnWidth(0, 64);
-    tablaPendientes->setColumnWidth(1, 110);
-    tablaPendientes->setColumnWidth(2, 180);
-    tablaPendientes->setColumnWidth(3, 60);
-    tablaPendientes->setColumnWidth(4, 76);
-    tablaPendientes->setColumnWidth(5, 76);
-    tablaPendientes->setColumnWidth(7, 110);
-    tablaPendientes->setColumnWidth(columnaAcciones, 210);
+    for (int columna : {0, 3, 4, 5, 7, columnaAcciones}) {
+        tablaPendientes->horizontalHeader()->setSectionResizeMode(columna, QHeaderView::ResizeToContents);
+    }
+    for (int columna : {1, 2, 6}) {
+        tablaPendientes->horizontalHeader()->setSectionResizeMode(columna, QHeaderView::Stretch);
+    }
     QPalette paletaTabla = tablaPendientes->palette();
     paletaTabla.setColor(QPalette::AlternateBase, QColor("#F8FAFC"));
     tablaPendientes->setPalette(paletaTabla);
     layTabla->addWidget(tablaPendientes, 1);
 
-    layout->addWidget(tarjetaTabla, 1);
+    layoutDashboard->addWidget(tarjetaTabla, 1);
 
     scrollDashboard = new QScrollArea(this);
     scrollDashboard->setObjectName("scrollDashboard");
-    scrollDashboard->setStyleSheet(
-        "QScrollArea#scrollDashboard { background: #F4F6F9; border: none; }");
     scrollDashboard->setFrameShape(QFrame::NoFrame);
     scrollDashboard->setWidgetResizable(true);
+    scrollDashboard->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    scrollDashboard->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
     scrollDashboard->setWidget(vistaDashboardCentro);
 
     connect(btnActualizarPendientes, &QPushButton::clicked, this, &MainWindow::refrescarPendientes);
@@ -361,11 +370,12 @@ void MainWindow::configurarVistaDashboardPlaceholder() {
     connect(btnCerrarSesion, &QPushButton::clicked, this, [this]() {
         pilaVistas->setCurrentWidget(vistaMain);
     });
-    connect(comboFiltroPacientes, QOverload<int>::of(&QComboBox::currentIndexChanged),
-            this, &MainWindow::aplicarFiltroTabla);
+    connect(grupoFiltro, &QButtonGroup::idClicked, this,
+            [this](int) { aplicarFiltroTabla(); });
 
     pilaVistas->addWidget(scrollDashboard);
 }
+
 
 void MainWindow::onLoginOk(const SesionCentro& sesion) {
     sesionActual = sesion;
@@ -573,8 +583,11 @@ void MainWindow::reconstruirTablaPacientes() {
 
         auto* boton = new QPushButton(ingresado ? "Dar de alta" : "Ingresar", contenedor);
         boton->setObjectName(ingresado ? "btnDarAlta" : "btnIngresar");
+        if (!ingresado) {
+            boton->setProperty("primario", true);
+        }
         boton->setCursor(Qt::PointingHandCursor);
-        boton->setMinimumHeight(30);
+        boton->setMinimumHeight(44);
         if (ingresado) {
             connect(boton, &QPushButton::clicked, this, [this, fila]() { darAltaFila(fila); });
         } else {
@@ -603,7 +616,7 @@ void MainWindow::reconstruirTablaPacientes() {
 }
 
 void MainWindow::aplicarFiltroTabla() {
-    const int filtro = comboFiltroPacientes != nullptr ? comboFiltroPacientes->currentIndex() : 0;
+    const int filtro = grupoFiltro != nullptr ? grupoFiltro->checkedId() : 0;
     for (int fila = 0; fila < filasPacientes.size(); ++fila) {
         const bool ingresado = filasPacientes.at(fila).ingresado;
         const bool visible = filtro == 0 ||
@@ -667,8 +680,9 @@ void MainWindow::mostrarDialogoKpis() {
             .arg(lblTituloDashboard->text())
             .arg(pendientesActuales.size())
             .arg(admitidosActuales.size())
-            .arg(capacidadDisponibleActual)
-            .arg(lblKpiUrgencia->text()), resumen);
+             .arg(capacidadDisponibleActual)
+             .arg(lblKpiUrgencia->text()), resumen);
+    textoResumen->setWordWrap(true);
     layoutResumen->addWidget(textoResumen);
     pestañas->addTab(resumen, "Resumen");
 

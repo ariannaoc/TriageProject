@@ -14,5 +14,6 @@
         <file>resources/data/symptoms.json</file>
         <file>resources/data/triage_levels.json</file>
         <file>resources/data/risk_factors.json</file>
+        <file>resources/styles/tema_claro.qss</file>
     </qresource>
 </RCC>

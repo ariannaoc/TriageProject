@@ -15,14 +15,15 @@ PanelKpi3Widget::PanelKpi3Widget(QWidget* parent)
     layout->setSpacing(10);
 
     auto* tarjeta = new QFrame(this);
+    tarjeta->setObjectName("tarjeta");
     tarjeta->setFrameShape(QFrame::StyledPanel);
-    tarjeta->setStyleSheet("QFrame { background:#f5f5f5; border-radius:8px; }");
 
     auto* layTarjeta = new QVBoxLayout(tarjeta);
     layTarjeta->setContentsMargins(16, 12, 16, 12);
     layTarjeta->setSpacing(4);
 
     m_lblGrande = new QLabel("0 pacientes Nivel I/II en espera", tarjeta);
+    m_lblGrande->setWordWrap(true);
     QFont fGrande = m_lblGrande->font();
     fGrande.setPointSize(20); fGrande.setBold(true);
     m_lblGrande->setFont(fGrande);
@@ -30,13 +31,15 @@ PanelKpi3Widget::PanelKpi3Widget(QWidget* parent)
 
     m_lblDetalle = new QLabel("", tarjeta);
     m_lblDetalle->setAlignment(Qt::AlignCenter);
-    m_lblDetalle->setStyleSheet("color:#616161;");
+    m_lblDetalle->setWordWrap(true);
+    m_lblDetalle->setProperty("secundario", true);
 
     layTarjeta->addWidget(m_lblGrande);
     layTarjeta->addWidget(m_lblDetalle);
     layout->addWidget(tarjeta);
 
     auto* lblGrafico = new QLabel("Distribución por nivel de triaje", this);
+    lblGrafico->setWordWrap(true);
     QFont fSub = lblGrafico->font();
     fSub.setBold(true);
     lblGrafico->setFont(fSub);
@@ -47,6 +50,7 @@ PanelKpi3Widget::PanelKpi3Widget(QWidget* parent)
 
     auto* lblTabla = new QLabel("Detalle de pacientes Nivel I/II", this);
     lblTabla->setFont(fSub);
+    lblTabla->setWordWrap(true);
     layout->addWidget(lblTabla);
 
     m_tabla = new QTableWidget(this);
@@ -60,7 +64,8 @@ PanelKpi3Widget::PanelKpi3Widget(QWidget* parent)
 
     m_lblSinDatos = new QLabel("Sin pacientes pendientes en este momento.", this);
     m_lblSinDatos->setAlignment(Qt::AlignCenter);
-    m_lblSinDatos->setStyleSheet("color:#9e9e9e; padding:12px;");
+    m_lblSinDatos->setWordWrap(true);
+    m_lblSinDatos->setProperty("secundario", true);
     m_lblSinDatos->setVisible(false);
     layout->addWidget(m_lblSinDatos);
 

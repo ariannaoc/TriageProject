@@ -1,12 +1,18 @@
 #include "PanelKpi7Widget.hpp"
 #include "GraficoLineasTendenciasWidget.hpp"
 
-#include <QComboBox>
+#include <QButtonGroup>
 #include <QHBoxLayout>
 #include <QHeaderView>
 #include <QLabel>
+#include <QPushButton>
 #include <QTableWidget>
 #include <QVBoxLayout>
+
+#include "FlowLayout.hpp"
+
+#include <utility>
+#include <vector>
 
 PanelKpi7Widget::PanelKpi7Widget(int centerId, QWidget* parent)
     : QWidget(parent), m_centerId(centerId)
@@ -15,29 +21,44 @@ PanelKpi7Widget::PanelKpi7Widget(int centerId, QWidget* parent)
     layout->setContentsMargins(12, 12, 12, 12);
     layout->setSpacing(10);
 
-    // Cabecera: título + selector de rango
-    auto* header = new QHBoxLayout();
+    auto* cabecera = new QHBoxLayout();
     auto* lblTitulo = new QLabel("Tendencias por nivel de triaje", this);
     QFont fSub = lblTitulo->font();
     fSub.setBold(true);
     lblTitulo->setFont(fSub);
+    lblTitulo->setWordWrap(true);
+    cabecera->addWidget(lblTitulo, 1);
+    layout->addLayout(cabecera);
 
     auto* lblRango = new QLabel("Rango:", this);
-    m_combo = new QComboBox(this);
-    m_combo->addItem("Últimos 7 días", 7);
-    m_combo->addItem("Últimos 14 días", 14);
-    m_combo->addItem("Últimos 30 días", 30);
-    connect(m_combo, QOverload<int>::of(&QComboBox::currentIndexChanged),
-            this, &PanelKpi7Widget::onRangeChanged);
+    lblRango->setProperty("secundario", true);
+    layout->addWidget(lblRango);
 
-    header->addWidget(lblTitulo, 1);
-    header->addWidget(lblRango);
-    header->addWidget(m_combo);
-    layout->addLayout(header);
+    grupoRango = new QButtonGroup(this);
+    auto* chipsRango = new FlowLayout(0, 6, 6);
+    const std::vector<std::pair<int, QString>> rangos{
+        {7, "Últimos 7 días"},
+        {14, "Últimos 14 días"},
+        {30, "Últimos 30 días"}
+    };
+    for (const auto& [dias, texto] : rangos) {
+        auto* chip = new QPushButton(texto, this);
+        chip->setProperty("selector", true);
+        chip->setCheckable(true);
+        chip->setCursor(Qt::PointingHandCursor);
+        chip->setMinimumWidth(0);
+        grupoRango->addButton(chip, dias);
+        chipsRango->addWidget(chip);
+    }
+    grupoRango->button(7)->setChecked(true);
+    connect(grupoRango, &QButtonGroup::idClicked,
+            this, &PanelKpi7Widget::onRangeChanged);
+    layout->addLayout(chipsRango);
 
     // Línea de resumen
     m_lblResumen = new QLabel("Sin datos cargados.", this);
-    m_lblResumen->setStyleSheet("color:#424242;");
+    m_lblResumen->setWordWrap(true);
+    m_lblResumen->setProperty("secundario", true);
     layout->addWidget(m_lblResumen);
 
     // Gráfico
@@ -58,7 +79,8 @@ PanelKpi7Widget::PanelKpi7Widget(int centerId, QWidget* parent)
     m_lblSinDatos = new QLabel(
         "El centro aún no tiene registros históricos en este rango.", this);
     m_lblSinDatos->setAlignment(Qt::AlignCenter);
-    m_lblSinDatos->setStyleSheet("color:#9e9e9e; padding:12px;");
+    m_lblSinDatos->setWordWrap(true);
+    m_lblSinDatos->setProperty("secundario", true);
     m_lblSinDatos->setVisible(false);
     layout->addWidget(m_lblSinDatos);
 
@@ -71,9 +93,8 @@ void PanelKpi7Widget::setTendencias(const QVector<DatoTendencia>& tendencias)
     reconstruir();
 }
 
-void PanelKpi7Widget::onRangeChanged(int /*index*/)
+void PanelKpi7Widget::onRangeChanged(int days)
 {
-    const int days = m_combo->currentData().toInt();
     emit solicitarTendencias(days);
 }
 

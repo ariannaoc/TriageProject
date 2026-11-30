@@ -6,9 +6,11 @@
 #include <QNetworkAccessManager>
 #include <QPixmap>
 #include <QPushButton>
+#include <QResizeEvent>
 #include <QSet>
 #include <QWidget>
 
+class QHBoxLayout;
 class QMouseEvent;
 class QNetworkReply;
 class QPaintEvent;
@@ -78,6 +80,9 @@ public slots:
 signals:
     void ubicacionSeleccionada(double latitud, double longitud);
 
+protected:
+    void resizeEvent(QResizeEvent* event) override;
+
 private slots:
     void onCoordenadasCanvas(double latitud, double longitud);
     void buscarLugar();
@@ -86,6 +91,7 @@ private slots:
 private:
     void publicarUbicacion(double latitud, double longitud);
 
+    QHBoxLayout* filaBusqueda_ = nullptr;
     QLineEdit* buscador_ = nullptr;
     QPushButton* btnBuscar_ = nullptr;
     QLabel* lblEstado_ = nullptr;

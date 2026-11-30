@@ -1,9 +1,9 @@
 #include "FormularioPacienteWidget.hpp"
 
+#include <QButtonGroup>
 #include <QDateTime>
 #include <QFile>
 #include <QFormLayout>
-#include <QGraphicsOpacityEffect>
 #include <QGroupBox>
 #include <QHBoxLayout>
 #include <QJsonDocument>
@@ -13,6 +13,8 @@
 #include <QNetworkRequest>
 #include <QPixmap>
 #include <QScrollArea>
+
+#include "FlowLayout.hpp"
 #include <QSizePolicy>
 #include <QStringList>
 #include <QUrl>
@@ -97,71 +99,76 @@ void FormularioPacienteWidget::cargarCatalogos() {
 
 void FormularioPacienteWidget::configurarUI() {
     setObjectName("FormularioPacienteWidget");
-
-    lblFondo = new QLabel(this);
-    lblFondo->setPixmap(QPixmap(":/resources/fondo.png"));
-    lblFondo->setScaledContents(true);
-    auto* efectoOpacidad = new QGraphicsOpacityEffect(this);
-    efectoOpacidad->setOpacity(0.30);
-    lblFondo->setGraphicsEffect(efectoOpacidad);
-    lblFondo->lower();
+    setAttribute(Qt::WA_StyledBackground, true);
 
     auto* layoutPrincipal = new QVBoxLayout(this);
     layoutPrincipal->setContentsMargins(0, 0, 0, 0);
 
     auto* scrollArea = new QScrollArea(this);
+    scrollArea->setObjectName("scrollFormulario");
     scrollArea->setWidgetResizable(true);
     scrollArea->setFrameShape(QFrame::NoFrame);
-    scrollArea->setStyleSheet("QScrollArea { background: transparent; border: none; }");
-    scrollArea->viewport()->setStyleSheet("background: transparent;");
+    scrollArea->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    scrollArea->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
 
     auto* widgetContenido = new QWidget();
-    widgetContenido->setStyleSheet("background: transparent;");
-    auto* layoutContenido = new QVBoxLayout(widgetContenido);
-    layoutContenido->setContentsMargins(40, 20, 40, 20);
-    layoutContenido->setSpacing(15);
+    widgetContenido->setObjectName("contenidoFormulario");
+    layoutContenido = new QVBoxLayout(widgetContenido);
+    layoutContenido->setContentsMargins(24, 20, 24, 20);
+    layoutContenido->setSpacing(14);
 
     auto* lblTitulo = new QLabel("Registro de Emergencia y Triaje", this);
+    lblTitulo->setObjectName("tituloFormulario");
     lblTitulo->setAlignment(Qt::AlignCenter);
-    lblTitulo->setStyleSheet("font-size: 24px; font-weight: bold; color: #0E9F91; margin-bottom: 6px; background: transparent;");
+    lblTitulo->setWordWrap(true);
     layoutContenido->addWidget(lblTitulo);
 
-    auto* grupoAfectado = new QGroupBox("¿Quién ha tenido la emergencia?", this);
-    auto* layoutAfectado = new QVBoxLayout(grupoAfectado);
-    comboAfectado = new QComboBox(this);
-    comboAfectado->addItems({"Seleccionar...", "Yo", "Un familiar", "Un desconocido"});
-    layoutAfectado->addWidget(comboAfectado);
-    layoutContenido->addWidget(grupoAfectado);
+    auto* cajaAfectado = new QGroupBox("¿Quién ha tenido la emergencia?", this);
+    auto* chipsAfectado = new FlowLayout(cajaAfectado, 0, 8);
+    grupoAfectado = new QButtonGroup(this);
+    grupoAfectado->setExclusive(true);
+    const QStringList opcionesAfectado{"Yo", "Un familiar", "Un desconocido"};
+    for (int i = 0; i < opcionesAfectado.size(); ++i) {
+        chipsAfectado->addWidget(
+            crearChip(opcionesAfectado.at(i), cajaAfectado, grupoAfectado, i + 1));
+    }
+    layoutContenido->addWidget(cajaAfectado);
 
-    auto* grupoPersonales = new QGroupBox("Datos Personales", this);
-    auto* formPersonales = new QFormLayout(grupoPersonales);
-    comboSexo = new QComboBox(this);
-    comboSexo->addItems({"Seleccionar...", "Femenino", "Masculino"});
+    auto* cajaPersonales = new QGroupBox("Datos Personales", this);
+    auto* formPersonales = new QFormLayout(cajaPersonales);
+    formPersonales->setSpacing(10);
     spinEdad = new QSpinBox(this);
     spinEdad->setRange(0, 120);
     txtNombre = new QLineEdit(this);
     txtApellido = new QLineEdit(this);
-    formPersonales->addRow("Sexo:", comboSexo);
+
+    auto* contenedorSexo = new QWidget(cajaPersonales);
+    auto* chipsSexo = new FlowLayout(contenedorSexo, 0, 8);
+    grupoSexo = new QButtonGroup(this);
+    grupoSexo->setExclusive(true);
+    chipsSexo->addWidget(crearChip("Femenino", contenedorSexo, grupoSexo, 1));
+    chipsSexo->addWidget(crearChip("Masculino", contenedorSexo, grupoSexo, 2));
+
+    formPersonales->addRow("Sexo:", contenedorSexo);
     formPersonales->addRow("Edad:", spinEdad);
     formPersonales->addRow("Nombre:", txtNombre);
     formPersonales->addRow("Apellido:", txtApellido);
-    layoutContenido->addWidget(grupoPersonales);
+    layoutContenido->addWidget(cajaPersonales);
 
-    auto* grupoUbicacion = new QGroupBox("Ubicación de la emergencia", this);
-    auto* layoutUbicacion = new QVBoxLayout(grupoUbicacion);
+    auto* cajaUbicacion = new QGroupBox("Ubicación de la emergencia", this);
+    auto* layoutUbicacion = new QVBoxLayout(cajaUbicacion);
     layoutUbicacion->setSpacing(8);
 
     txtUbicacion = new QLineEdit(this);
     txtUbicacion->setPlaceholderText("Referencia textual (opcional): sector, calle o punto de referencia");
     btnUbicacion = new QPushButton("Detectar mi ubicación actual", this);
-    btnUbicacion->setMinimumHeight(36);
-    auto* layoutReferencia = new QHBoxLayout();
+    layoutReferencia = new QHBoxLayout();
     layoutReferencia->setSpacing(8);
     layoutReferencia->addWidget(txtUbicacion, 1);
     layoutReferencia->addWidget(btnUbicacion);
     layoutUbicacion->addLayout(layoutReferencia);
 
-    mapaSelector = new MapaSelectorWidget(grupoUbicacion);
+    mapaSelector = new MapaSelectorWidget(cajaUbicacion);
     mapaSelector->setMinimumHeight(280);
     layoutUbicacion->addWidget(mapaSelector, 1);
 
@@ -173,12 +180,12 @@ void FormularioPacienteWidget::configurarUI() {
     lblUbicacionEstado = new QLabel(
         "Haga clic en el mapa, arrastre el marcador o busque una dirección para fijar la ubicación.", this);
     lblUbicacionEstado->setWordWrap(true);
+    lblUbicacionEstado->setProperty("secundario", true);
     layoutUbicacion->addWidget(lblUbicacionEstado);
-    layoutContenido->addWidget(grupoUbicacion);
+    layoutContenido->addWidget(cajaUbicacion);
 
-    auto* grupoRiesgos = new QGroupBox("Paso 1 - Factores de Riesgo", this);
-    auto* layoutRiesgos = new QVBoxLayout(grupoRiesgos);
-    layoutRiesgos->setSpacing(6);
+    auto* cajaRiesgos = new QGroupBox("Paso 1 - Factores de Riesgo", this);
+    auto* chipsRiesgos = new FlowLayout(cajaRiesgos, 0, 8);
     for (const auto& factor : factoresTriaje) {
         if (factor.esReglaEdad) {
             auto* lblRegla = new QLabel(
@@ -186,78 +193,77 @@ void FormularioPacienteWidget::configurarUI() {
                     QString(" (+%1 pts, se aplica automáticamente)").arg(factor.puntos),
                 this);
             lblRegla->setWordWrap(true);
-            layoutRiesgos->addWidget(lblRegla);
+            lblRegla->setProperty("secundario", true);
+            chipsRiesgos->addWidget(lblRegla);
         }
     }
     const QJsonObject riesgosDoc = leerCatalogo(":/resources/data/risk_factors.json");
     for (const QJsonValue& entrada : riesgosDoc.value("risk_factors").toArray()) {
         const QJsonObject factor = entrada.toObject();
         const QString id = factor.value("id").toString();
-        QString etiqueta = QString("%1 (+%2 pts)")
-                               .arg(factor.value("name").toString())
-                               .arg(factor.value("points").toInt());
-        const QString descripcion = factor.value("description").toString();
-        if (!descripcion.isEmpty()) {
-            etiqueta += ": " + descripcion;
-        }
-        auto* chk = new QCheckBox(etiqueta, this);
+        const QString etiqueta = QString("%1 (+%2 pts)")
+                                     .arg(factor.value("name").toString())
+                                     .arg(factor.value("points").toInt());
+        auto* chip = crearChip(etiqueta, cajaRiesgos);
+        chip->setToolTip(factor.value("description").toString());
         const QJsonObject restricciones = factor.value("constraints").toObject();
-        chk->setProperty("sexoRequerido", restricciones.value("sex").toString());
-        chk->setProperty("edadMin", restricciones.value("min_age").toInt());
-        chk->setProperty("edadMax", restricciones.value("max_age").toInt());
-        chk->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
-        checkFactores[id] = chk;
-        layoutRiesgos->addWidget(chk);
-        connect(chk, &QCheckBox::toggled, this, [this](bool) { actualizarAsignacion(); });
+        chip->setProperty("sexoRequerido", restricciones.value("sex").toString());
+        chip->setProperty("edadMin", restricciones.value("min_age").toInt());
+        chip->setProperty("edadMax", restricciones.value("max_age").toInt());
+        checkFactores[id] = chip;
+        chipsRiesgos->addWidget(chip);
+        connect(chip, &QPushButton::toggled, this, [this](bool) { actualizarAsignacion(); });
     }
-    layoutContenido->addWidget(grupoRiesgos);
+    layoutContenido->addWidget(cajaRiesgos);
 
-    auto* grupoClinico = new QGroupBox("Paso 2 - Área y Síntomas", this);
-    auto* layoutClinico = new QVBoxLayout(grupoClinico);
+    auto* cajaClinico = new QGroupBox("Paso 2 - Área y Síntomas", this);
+    auto* layoutClinico = new QVBoxLayout(cajaClinico);
     layoutClinico->setSpacing(8);
-    layoutClinico->addWidget(new QLabel("Área principal de la emergencia:", this));
-    comboCategoria = new QComboBox(this);
-    comboCategoria->addItem("Seleccione un área o categoría...", -1);
+    auto* etiquetaArea = new QLabel("Área principal de la emergencia:", cajaClinico);
+    etiquetaArea->setWordWrap(true);
+    etiquetaArea->setProperty("secundario", true);
+    layoutClinico->addWidget(etiquetaArea);
+    grupoCategoria = new QButtonGroup(this);
+    grupoCategoria->setExclusive(true);
+    auto* chipsCategoria = new FlowLayout(0, 8, 8);
     for (int id : bosqueTriaje_.categorias()) {
-        comboCategoria->addItem(QString::fromStdString(bosqueTriaje_.nombreCategoria(id)), id);
+        chipsCategoria->addWidget(crearChip(
+            QString::fromStdString(bosqueTriaje_.nombreCategoria(id)), cajaClinico, grupoCategoria, id));
     }
-    layoutClinico->addWidget(comboCategoria);
+    layoutClinico->addLayout(chipsCategoria);
 
     lblGuiaSintomas = new QLabel("Seleccione un área o categoría para ver los síntomas relacionados.", this);
     lblGuiaSintomas->setWordWrap(true);
-    lblGuiaSintomas->setStyleSheet("color: #4A5568; font-style: italic; background: transparent;");
+    lblGuiaSintomas->setProperty("secundario", true);
     layoutClinico->addWidget(lblGuiaSintomas);
 
     widgetSintomas = new QWidget(this);
     widgetSintomas->setObjectName("contenedorSintomas");
-    layoutSintomas = new QVBoxLayout(widgetSintomas);
-    layoutSintomas->setContentsMargins(10, 10, 10, 10);
-    layoutSintomas->setSpacing(6);
+    layoutSintomas = new FlowLayout(widgetSintomas, 10, 8);
     layoutClinico->addWidget(widgetSintomas);
     widgetSintomas->hide();
-    layoutContenido->addWidget(grupoClinico);
+    layoutContenido->addWidget(cajaClinico);
 
-    auto* grupoAsignacion = new QGroupBox("Centro de Salud Asignado Automáticamente", this);
-    grupoAsignacion->setObjectName("asignacionGroup");
-    auto* layoutAsignacion = new QVBoxLayout(grupoAsignacion);
+    auto* cajaAsignacion = new QGroupBox("Centro de Salud Asignado Automáticamente", this);
+    cajaAsignacion->setObjectName("asignacionGroup");
+    auto* layoutAsignacion = new QVBoxLayout(cajaAsignacion);
     lblAsignacion = new QLabel("Seleccione un área, síntomas y una ubicación para ver la asignación.", this);
     lblAsignacion->setWordWrap(true);
     lblAsignacion->setTextInteractionFlags(Qt::TextSelectableByMouse);
     layoutAsignacion->addWidget(lblAsignacion);
-    layoutContenido->addWidget(grupoAsignacion);
+    layoutContenido->addWidget(cajaAsignacion);
 
     lblEstadoFormulario = new QLabel("", this);
+    lblEstadoFormulario->setObjectName("estadoFormulario");
     lblEstadoFormulario->setAlignment(Qt::AlignCenter);
     lblEstadoFormulario->setWordWrap(true);
-    lblEstadoFormulario->setStyleSheet("color: #0E9F91; font-weight: bold; font-size: 13px; background: transparent;");
     layoutContenido->addWidget(lblEstadoFormulario);
 
-    auto* layoutBotones = new QHBoxLayout();
+    layoutBotones = new QHBoxLayout();
     layoutBotones->setSpacing(10);
     btnVolver = new QPushButton("⬅ Volver a Inicio", this);
-    btnVolver->setMinimumHeight(45);
     btnEvaluar = new QPushButton("Enviar a la cola del centro", this);
-    btnEvaluar->setMinimumHeight(45);
+    btnEvaluar->setProperty("primario", true);
     layoutBotones->addWidget(btnVolver);
     layoutBotones->addWidget(btnEvaluar);
     layoutContenido->addLayout(layoutBotones);
@@ -266,10 +272,11 @@ void FormularioPacienteWidget::configurarUI() {
     scrollArea->setWidget(widgetContenido);
     layoutPrincipal->addWidget(scrollArea);
 
-    connect(comboSexo, &QComboBox::currentTextChanged, this, &FormularioPacienteWidget::verificarEmbarazo);
+    connect(grupoSexo, &QButtonGroup::idClicked, this,
+            [this](int) { verificarEmbarazo(); });
     connect(spinEdad, QOverload<int>::of(&QSpinBox::valueChanged),
             this, &FormularioPacienteWidget::verificarEmbarazo);
-    connect(comboCategoria, QOverload<int>::of(&QComboBox::currentIndexChanged),
+    connect(grupoCategoria, &QButtonGroup::idClicked,
             this, &FormularioPacienteWidget::onCategoriaCambiada);
     connect(mapaSelector, &MapaSelectorWidget::ubicacionSeleccionada,
             this, &FormularioPacienteWidget::onUbicacionSeleccionada);
@@ -280,24 +287,41 @@ void FormularioPacienteWidget::configurarUI() {
 
 void FormularioPacienteWidget::resizeEvent(QResizeEvent* event) {
     QWidget::resizeEvent(event);
-    if (lblFondo == nullptr) {
-        return;
-    }
-
-    lblFondo->setGeometry(rect());
-    lblFondo->lower();
 
     const bool esMovil = width() < 600;
     for (auto* formulario : findChildren<QFormLayout*>()) {
         formulario->setRowWrapPolicy(esMovil ? QFormLayout::WrapAllRows : QFormLayout::DontWrapRows);
     }
-    for (auto* combo : findChildren<QComboBox*>()) {
-        combo->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
-        combo->setMinimumWidth(0);
+    if (layoutContenido != nullptr) {
+        layoutContenido->setContentsMargins(esMovil ? 12 : 24, 16, esMovil ? 12 : 24, 16);
     }
-    if (auto* distribucion = layout()) {
-        distribucion->setContentsMargins(esMovil ? 12 : 40, 16, esMovil ? 12 : 40, 16);
+    const QBoxLayout::Direction direccion =
+        esMovil ? QBoxLayout::TopToBottom : QBoxLayout::LeftToRight;
+    if (layoutReferencia != nullptr) {
+        layoutReferencia->setDirection(direccion);
+        btnUbicacion->setSizePolicy(esMovil ? QSizePolicy::Expanding : QSizePolicy::Preferred,
+                                    QSizePolicy::Fixed);
     }
+    if (layoutBotones != nullptr) {
+        layoutBotones->setDirection(direccion);
+        btnVolver->setSizePolicy(esMovil ? QSizePolicy::Expanding : QSizePolicy::Preferred,
+                                 QSizePolicy::Fixed);
+        btnEvaluar->setSizePolicy(esMovil ? QSizePolicy::Expanding : QSizePolicy::Preferred,
+                                  QSizePolicy::Fixed);
+    }
+}
+
+QPushButton* FormularioPacienteWidget::crearChip(const QString& texto, QWidget* parent,
+                                                  QButtonGroup* grupo, int id) {
+    auto* boton = new QPushButton(texto, parent);
+    boton->setProperty("selector", true);
+    boton->setCheckable(true);
+    boton->setCursor(Qt::PointingHandCursor);
+    boton->setMinimumWidth(0);
+    if (grupo != nullptr) {
+        grupo->addButton(boton, id);
+    }
+    return boton;
 }
 
 void FormularioPacienteWidget::configurarGps() {
@@ -387,12 +411,11 @@ void FormularioPacienteWidget::setEnviando(bool cargando) {
 }
 
 void FormularioPacienteWidget::verificarEmbarazo() {
-    const int indiceSexo = comboSexo->currentIndex();
-    const QString sexo = indiceSexo == 1 ? "F" : (indiceSexo == 2 ? "M" : "");
+    const char sexo = sexoSeleccionado();
     const int edad = spinEdad->value();
 
     for (auto it = checkFactores.cbegin(); it != checkFactores.cend(); ++it) {
-        QCheckBox* chk = it->second;
+        QPushButton* chk = it->second;
         bool okMin = false;
         bool okMax = false;
         const int min = chk->property("edadMin").toInt(&okMin);
@@ -400,7 +423,7 @@ void FormularioPacienteWidget::verificarEmbarazo() {
         const QString sexoRequerido = chk->property("sexoRequerido").toString();
 
         bool habilitado = true;
-        if (!sexoRequerido.isEmpty() && sexo != sexoRequerido) {
+        if (!sexoRequerido.isEmpty() && sexo != sexoRequerido.at(0)) {
             habilitado = false;
         }
         if (habilitado && okMin && min > 0 && edad < min) {
@@ -430,9 +453,8 @@ void FormularioPacienteWidget::reconstruirSintomas() {
     checkSintomas.clear();
 }
 
-void FormularioPacienteWidget::onCategoriaCambiada(int indice) {
-    const int id = comboCategoria->itemData(indice).toInt();
-    categoriaActual = (indice > 0 && id > 0) ? id : -1;
+void FormularioPacienteWidget::onCategoriaCambiada(int id) {
+    categoriaActual = id > 0 ? id : -1;
     reconstruirSintomas();
     opcionesCategoriaActual.clear();
 
@@ -448,18 +470,13 @@ void FormularioPacienteWidget::onCategoriaCambiada(int indice) {
     widgetSintomas->show();
 
     for (const OpcionSintoma& opcion : opcionesCategoriaActual) {
-        auto* chk = new QCheckBox(
+        auto* chip = crearChip(
             QString::fromStdString(opcion.etiqueta) +
                 QString(" (+%1 pts)").arg(opcion.base_points),
             widgetSintomas);
-        chk->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
-        layoutSintomas->addWidget(chk);
-        checkSintomas[opcion.id] = chk;
-        const int idOpcion = opcion.id;
-        connect(chk, &QCheckBox::toggled, this, [this, idOpcion](bool marcado) {
-            (void)marcado;
-            actualizarAsignacion();
-        });
+        layoutSintomas->addWidget(chip);
+        checkSintomas[opcion.id] = chip;
+        connect(chip, &QPushButton::toggled, this, [this](bool) { actualizarAsignacion(); });
     }
 
     actualizarAsignacion();
@@ -593,6 +610,11 @@ void FormularioPacienteWidget::onUbicacionSeleccionada(double latitud, double lo
     actualizarAsignacion();
 }
 
+char FormularioPacienteWidget::sexoSeleccionado() const {
+    const int id = grupoSexo != nullptr ? grupoSexo->checkedId() : -1;
+    return id == 1 ? 'F' : (id == 2 ? 'M' : '\0');
+}
+
 bool FormularioPacienteWidget::calcularTriajeYCentro(ResultadoTriaje& triaje,
                                                      ResultadoEnrutamiento& ruta) const {
     if (categoriaActual < 0 || checkSintomas.empty()) {
@@ -616,7 +638,7 @@ bool FormularioPacienteWidget::calcularTriajeYCentro(ResultadoTriaje& triaje,
         }
     }
 
-    const char sexo = comboSexo->currentIndex() == 1 ? 'F' : 'M';
+    const char sexo = sexoSeleccionado() == 'F' ? 'F' : 'M';
     triaje = motorTriaje_->evaluar(seleccion, spinEdad->value(), sexo, factoresActivos);
     if (triaje.sin_sintomas) {
         return false;
@@ -671,7 +693,7 @@ void FormularioPacienteWidget::enviarFormulario() {
     const QString apellido = txtApellido->text().trimmed();
     const int edad = spinEdad->value();
     if (nombre.isEmpty() || apellido.isEmpty() || edad <= 0 ||
-        comboAfectado->currentIndex() <= 0 || comboSexo->currentIndex() <= 0) {
+        grupoAfectado->checkedId() <= 0 || grupoSexo->checkedId() <= 0) {
         QMessageBox::warning(this, "Datos incompletos",
                              "Complete quién tuvo la emergencia, nombre, apellido, edad y sexo.");
         return;
@@ -723,7 +745,7 @@ void FormularioPacienteWidget::enviarFormulario() {
     const double distancia = MotorEnrutamiento::distanciaKm(
         latPaciente, lngPaciente,
         resRuta.centro_recomendado.latitud, resRuta.centro_recomendado.longitud);
-    const char sexo = comboSexo->currentIndex() == 1 ? 'F' : 'M';
+    const char sexo = sexoSeleccionado();
 
     QJsonArray sintomasJson;
     for (int id : idsSintomas) {
@@ -771,80 +793,7 @@ void FormularioPacienteWidget::enviarFormulario() {
 
 void FormularioPacienteWidget::aplicarEstilos() {
     setAttribute(Qt::WA_StyledBackground, true);
-
-    setStyleSheet(
-        "QWidget#FormularioPacienteWidget { background-color: #F8FCFC; }"
-        "QGroupBox {"
-        "    background-color: rgba(255, 255, 255, 232);"
-        "    font-weight: bold;"
-        "    font-size: 14px;"
-        "    border: 1px solid #E2E8F0;"
-        "    border-radius: 10px;"
-        "    margin-top: 16px;"
-        "    padding: 14px 12px 12px 12px;"
-        "}"
-        "QGroupBox::title {"
-        "    subcontrol-origin: margin;"
-        "    subcontrol-position: top left;"
-        "    left: 12px;"
-        "    padding: 2px 8px;"
-        "    color: #0E9F91;"
-        "    background-color: rgba(248, 252, 252, 240);"
-        "    border-radius: 4px;"
-        "}"
-        "QLabel { background-color: transparent; color: #2D3748; font-size: 14px; }"
-        "QLabel#coordenadasMapa { color: #0E9F91; font-weight: bold; }"
-        "QLineEdit, QSpinBox, QComboBox {"
-        "    background-color: #FFFFFF;"
-        "    border: 1.5px solid #CBD5E0;"
-        "    border-radius: 6px;"
-        "    padding: 6px 10px;"
-        "    color: #1A202C;"
-        "    font-size: 14px;"
-        "}"
-        "QLineEdit:focus, QSpinBox:focus, QComboBox:focus {"
-        "    border: 1.5px solid #12C6B5;"
-        "}"
-        "QComboBox QAbstractItemView {"
-        "    background-color: #FFFFFF;"
-        "    color: #1A202C;"
-        "    selection-background-color: #E6FAF8;"
-        "    selection-color: #0E9F91;"
-        "}"
-        "QCheckBox { background-color: transparent; color: #2D3748; font-size: 14px; padding: 4px; spacing: 8px; }"
-        "QCheckBox::indicator { width: 18px; height: 18px; border-radius: 4px; border: 1.5px solid #CBD5E0; background-color: #FFFFFF; }"
-        "QCheckBox::indicator:checked { background-color: #12C6B5; border-color: #12C6B5; }"
-        "QCheckBox:disabled { color: #A0AEC0; }"
-        "QWidget#contenedorSintomas {"
-        "    background-color: rgba(248, 252, 252, 220);"
-        "    border: 1px dashed #B2DFDB;"
-        "    border-radius: 8px;"
-        "}"
-        "QGroupBox#asignacionGroup {"
-        "    border: 1px solid #99F6E4;"
-        "    background-color: rgba(230, 250, 248, 235);"
-        "}"
-        "QGroupBox#asignacionGroup::title { color: #0E9F91; }"
-    );
-
-    btnEvaluar->setCursor(Qt::PointingHandCursor);
-    btnEvaluar->setStyleSheet(
-        "QPushButton { background-color: #12C6B5; color: #FFFFFF; font-weight: bold; font-size: 14px; border-radius: 8px; padding: 10px 18px; border: none; }"
-        "QPushButton:hover { background-color: #0EA899; }"
-        "QPushButton:disabled { background-color: #A0AEC0; }"
-    );
-
-    btnVolver->setCursor(Qt::PointingHandCursor);
-    btnVolver->setStyleSheet(
-        "QPushButton { background-color: #FFFFFF; color: #2D3748; font-weight: bold; font-size: 14px; border: 2px solid #12C6B5; border-radius: 8px; padding: 10px 18px; }"
-        "QPushButton:hover { background-color: #E6FAF8; }"
-    );
-
-    if (btnUbicacion) {
-        btnUbicacion->setCursor(Qt::PointingHandCursor);
-        btnUbicacion->setStyleSheet(
-            "QPushButton { background-color: #FFFFFF; color: #0E9F91; font-weight: bold; font-size: 13px; border: 1.5px solid #12C6B5; border-radius: 6px; padding: 6px 12px; }"
-            "QPushButton:hover { background-color: #E6FAF8; }"
-        );
+    for (auto* boton : findChildren<QPushButton*>()) {
+        boton->setCursor(Qt::PointingHandCursor);
     }
 }

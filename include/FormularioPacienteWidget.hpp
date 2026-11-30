@@ -1,7 +1,5 @@
 #pragma once
 
-#include <QCheckBox>
-#include <QComboBox>
 #include <QJsonArray>
 #include <QJsonObject>
 #include <QLabel>
@@ -31,7 +29,11 @@
 #include "MotorEnrutamiento.hpp"
 #include "MotorTriaje.hpp"
 
+class QButtonGroup;
+class QFormLayout;
+class QHBoxLayout;
 class QVBoxLayout;
+class FlowLayout;
 
 class FormularioPacienteWidget : public QWidget {
     Q_OBJECT
@@ -68,14 +70,20 @@ private:
     void aplicarEstilos();
     void reconstruirSintomas();
     void fallbackUbicacionPorIp();
+    QPushButton* crearChip(const QString& texto, QWidget* parent,
+                           QButtonGroup* grupo = nullptr, int id = -1);
     std::vector<CentroSalud> centrosLocales() const;
+    char sexoSeleccionado() const;
     bool calcularTriajeYCentro(ResultadoTriaje& triaje, ResultadoEnrutamiento& ruta) const;
     bool allowAmbulancia(NivelTriaje nivel) const;
 
-    QLabel* lblFondo = nullptr;
+    QVBoxLayout* layoutContenido = nullptr;
+    QHBoxLayout* layoutReferencia = nullptr;
+    QHBoxLayout* layoutBotones = nullptr;
+    QButtonGroup* grupoAfectado = nullptr;
+    QButtonGroup* grupoSexo = nullptr;
+    QButtonGroup* grupoCategoria = nullptr;
 
-    QComboBox* comboAfectado;
-    QComboBox* comboSexo;
     QSpinBox* spinEdad;
     QLineEdit* txtNombre;
     QLineEdit* txtApellido;
@@ -85,9 +93,8 @@ private:
     QLabel* lblCoordenadas;
     MapaSelectorWidget* mapaSelector;
 
-    QComboBox* comboCategoria;
     QWidget* widgetSintomas;
-    QVBoxLayout* layoutSintomas;
+    FlowLayout* layoutSintomas;
     QLabel* lblGuiaSintomas;
 
     QLabel* lblAsignacion;
@@ -108,8 +115,8 @@ private:
     std::vector<CategoriaTriaje> catalogoCategorias;
     std::vector<FactorRiesgo> factoresTriaje;
     QJsonArray triageNiveles;
-    std::map<QString, QCheckBox*> checkFactores;
-    std::map<int, QCheckBox*> checkSintomas;
+    std::map<QString, QPushButton*> checkFactores;
+    std::map<int, QPushButton*> checkSintomas;
     std::vector<OpcionSintoma> opcionesCategoriaActual;
     int categoriaActual = -1;
 

@@ -208,9 +208,10 @@ void MapaCanvas::paintEvent(QPaintEvent* event) {
     painter.setBrush(Qt::white);
     painter.drawEllipse(QRectF(pin.x() - 4, pin.y() - 25, 8, 8));
 
-    painter.fillRect(QRect(8, 8, 230, 24), QColor(255, 255, 255, 215));
+    const QRect cartel(8, 8, qMax(0, width() - 16), 24);
+    painter.fillRect(cartel, QColor(255, 255, 255, 215));
     painter.setPen(QColor("#1F2937"));
-    painter.drawText(QRect(8, 8, 230, 24), Qt::AlignCenter,
+    painter.drawText(cartel, Qt::AlignCenter,
                      QStringLiteral("Zoom %1 · clic/arrastre para ajustar").arg(zoom_));
 }
 
@@ -240,14 +241,14 @@ MapaSelectorWidget::MapaSelectorWidget(QWidget* parent) : QWidget(parent) {
     layout->setContentsMargins(0, 0, 0, 0);
     layout->setSpacing(6);
 
-    auto* filaBusqueda = new QHBoxLayout();
-    filaBusqueda->setSpacing(6);
+    filaBusqueda_ = new QHBoxLayout();
+    filaBusqueda_->setSpacing(6);
     buscador_ = new QLineEdit(this);
     buscador_->setPlaceholderText("Buscar sector, calle o centro (Nominatim)…");
     btnBuscar_ = new QPushButton("Buscar", this);
-    filaBusqueda->addWidget(buscador_, 1);
-    filaBusqueda->addWidget(btnBuscar_);
-    layout->addLayout(filaBusqueda);
+    filaBusqueda_->addWidget(buscador_, 1);
+    filaBusqueda_->addWidget(btnBuscar_);
+    layout->addLayout(filaBusqueda_);
 
     auto* marcoMapa = new QFrame(this);
     auto* layoutMapa = new QHBoxLayout(marcoMapa);
@@ -262,8 +263,8 @@ MapaSelectorWidget::MapaSelectorWidget(QWidget* parent) : QWidget(parent) {
     controlesZoom->setSpacing(4);
     auto* btnAcercar = new QPushButton("+", marcoMapa);
     auto* btnAlejar = new QPushButton("−", marcoMapa);
-    btnAcercar->setFixedSize(32, 32);
-    btnAlejar->setFixedSize(32, 32);
+    btnAcercar->setMinimumSize(44, 44);
+    btnAlejar->setMinimumSize(44, 44);
     btnAcercar->setToolTip("Acercar");
     btnAlejar->setToolTip("Alejar");
     controlesZoom->addWidget(btnAcercar);
@@ -288,6 +289,14 @@ MapaSelectorWidget::MapaSelectorWidget(QWidget* parent) : QWidget(parent) {
     QTimer::singleShot(0, this, [this]() {
         emit ubicacionSeleccionada(latitud_, longitud_);
     });
+}
+
+void MapaSelectorWidget::resizeEvent(QResizeEvent* event) {
+    QWidget::resizeEvent(event);
+    if (filaBusqueda_ != nullptr) {
+        filaBusqueda_->setDirection(width() < 360 ? QBoxLayout::TopToBottom
+                                                  : QBoxLayout::LeftToRight);
+    }
 }
 
 void MapaSelectorWidget::setUbicacion(double latitud, double longitud) {

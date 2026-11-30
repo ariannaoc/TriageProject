@@ -47,6 +47,7 @@ qt_add_executable(TriageProject
     src/BarraOcupacionWidget.cpp
     src/GraficoBarrasNivelesWidget.cpp
     src/GraficoLineasTendenciasWidget.cpp
+    src/FlowLayout.cpp
     src/PanelKpi3Widget.cpp
     src/PanelKpi7Widget.cpp
     include/MainWindow.hpp
@@ -54,6 +55,7 @@ qt_add_executable(TriageProject
     include/VistaMain.hpp
     include/ModelosCentro.hpp
     include/FormularioPacienteWidget.hpp
+    include/FlowLayout.hpp
     include/MapaSelectorWidget.hpp
     include/ApiClient.hpp
     include/ModelosApi.hpp

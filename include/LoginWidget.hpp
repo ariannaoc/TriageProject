@@ -6,9 +6,9 @@
 #include "ModelosApi.hpp"
 
 class ApiClient;
+class QButtonGroup;
 class QLabel;
 class QLineEdit;
-class QComboBox;
 class QSpinBox;
 class QPushButton;
 class QTabWidget;
@@ -30,13 +30,12 @@ private:
     QLabel* lblEstadoLogin;
 
     QLineEdit* inputRegNombreCentro;
-    QComboBox* comboRegTipoCentro;
+    QButtonGroup* grupoTipoCentro = nullptr;
     QSpinBox* spinRegCapacidad;
     QLineEdit* inputRegUser;
     QLineEdit* inputRegPass;
 
     QTabWidget* pestanasAuth;
-    QLabel* lblFondo = nullptr;
 
     void configurarUI();
     void setLoginLoading(bool cargando);

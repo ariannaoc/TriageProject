@@ -1,20 +1,23 @@
 #include "LoginWidget.hpp"
 #include "ApiClient.hpp"
-#include <QComboBox>
+#include <QButtonGroup>
 #include <QFormLayout>
-#include <QGraphicsOpacityEffect>
 #include <QHBoxLayout>
 #include <QIcon>
 #include <QLabel>
 #include <QLineEdit>
 #include <QMessageBox>
-#include <QPixmap>
 #include <QPushButton>
 #include <QResizeEvent>
 #include <QSpinBox>
 #include <QTabWidget>
 #include <QVBoxLayout>
 #include <QCryptographicHash>
+
+#include <utility>
+#include <vector>
+
+#include "FlowLayout.hpp"
 
 LoginWidget::LoginWidget(ApiClient* api, AVLTree<CredencialCentro>* repo, QWidget* parent)
     : QWidget(parent), api(api), repositorioCentros(repo), esperandoLogin(false) {
@@ -35,33 +38,26 @@ void LoginWidget::configurarUI() {
     setObjectName("LoginWidget");
     setAttribute(Qt::WA_StyledBackground, true);
 
-    lblFondo = new QLabel(this);
-    lblFondo->setPixmap(QPixmap(":/resources/fondo.png"));
-    lblFondo->setScaledContents(true);
-    auto* efectoOpacidad = new QGraphicsOpacityEffect(this);
-    efectoOpacidad->setOpacity(0.30);
-    lblFondo->setGraphicsEffect(efectoOpacidad);
-    lblFondo->lower();
-
     auto* layoutPrincipal = new QVBoxLayout(this);
-    layoutPrincipal->setContentsMargins(80, 40, 80, 40);
-    layoutPrincipal->setSpacing(15);
+    layoutPrincipal->setContentsMargins(40, 24, 40, 24);
+    layoutPrincipal->setSpacing(14);
 
     auto* titulo = new QLabel("Módulo Centro de Salud — Autenticación", this);
+    titulo->setObjectName("tituloLogin");
     titulo->setAlignment(Qt::AlignCenter);
-    titulo->setStyleSheet("font-size: 24px; font-weight: bold; color: #0E9F91; background: transparent;");
+    titulo->setWordWrap(true);
 
     auto* subtitulo = new QLabel("Acceso exclusivo para personal autorizado de la Red Asistencial de Mérida", this);
+    subtitulo->setObjectName("subtituloLogin");
     subtitulo->setAlignment(Qt::AlignCenter);
-    subtitulo->setStyleSheet("font-size: 13px; color: #4A5568; background: transparent; margin-bottom: 6px;");
+    subtitulo->setWordWrap(true);
 
     pestanasAuth = new QTabWidget(this);
 
     auto* tabLogin = new QWidget(this);
-    tabLogin->setStyleSheet("background: transparent;");
     auto* layoutLogin = new QVBoxLayout(tabLogin);
     auto* formLogin = new QFormLayout();
-    formLogin->setSpacing(12);
+    formLogin->setSpacing(10);
 
     inputLoginUser = new QLineEdit(this);
     inputLoginUser->setPlaceholderText("Ej: Iahula, Sorjuana, El llano");
@@ -73,21 +69,19 @@ void LoginWidget::configurarUI() {
     formLogin->addRow("Contraseña:", inputLoginPass);
 
     btnEntrar = new QPushButton("Iniciar Sesión", this);
-    btnEntrar->setMinimumHeight(42);
+    btnEntrar->setProperty("primario", true);
     btnEntrar->setCursor(Qt::PointingHandCursor);
-    btnEntrar->setStyleSheet(
-        "QPushButton { background-color: #12C6B5; color: #FFFFFF; font-weight: bold; font-size: 14px; border-radius: 8px; border: none; }"
-        "QPushButton:hover { background-color: #0EA899; }"
-    );
 
     auto* notaPrueba = new QLabel("Usuario API de prueba: <b>iahula_admin</b> | Contraseña: <b>admin123</b>", this);
-    notaPrueba->setStyleSheet("color: #4A5568; font-size: 12px; background: transparent;");
+    notaPrueba->setObjectName("notaLogin");
+    notaPrueba->setWordWrap(true);
 
     lblEstadoLogin = new QLabel("", this);
+    lblEstadoLogin->setObjectName("estadoLogin");
     lblEstadoLogin->setAlignment(Qt::AlignCenter);
-    lblEstadoLogin->setStyleSheet("color: #0E9F91; font-weight: bold; font-size: 12px; background: transparent;");
+    lblEstadoLogin->setWordWrap(true);
 
-    layoutLogin->addSpacing(15);
+    layoutLogin->addSpacing(12);
     layoutLogin->addLayout(formLogin);
     layoutLogin->addSpacing(10);
     layoutLogin->addWidget(btnEntrar);
@@ -96,7 +90,6 @@ void LoginWidget::configurarUI() {
     layoutLogin->addStretch();
 
     auto* tabRegistro = new QWidget(this);
-    tabRegistro->setStyleSheet("background: transparent;");
     auto* layoutReg = new QVBoxLayout(tabRegistro);
     auto* formReg = new QFormLayout();
     formReg->setSpacing(10);
@@ -104,11 +97,33 @@ void LoginWidget::configurarUI() {
     inputRegNombreCentro = new QLineEdit(this);
     inputRegNombreCentro->setPlaceholderText("Ej: Ambulatorio Urbano III Belén");
 
-    comboRegTipoCentro = new QComboBox(this);
-    comboRegTipoCentro->addItem("Hospital Tipo IV (Nivel I a V)", 1);
-    comboRegTipoCentro->addItem("Hospital Tipo II / III (Nivel II a V)", 2);
-    comboRegTipoCentro->addItem("Ambulatorio Urbano Tipo III / Especial (Nivel III a V)", 3);
-    comboRegTipoCentro->addItem("Ambulatorio Urbano Tipo I (Nivel IV a V)", 4);
+    auto* contenedorTipo = new QWidget(tabRegistro);
+    auto* chipsTipo = new FlowLayout(contenedorTipo, 0, 8);
+    grupoTipoCentro = new QButtonGroup(this);
+    grupoTipoCentro->setExclusive(true);
+    struct TipoCentro {
+        int id;
+        QString corto;
+        QString completo;
+    };
+    const std::vector<TipoCentro> tipos{
+        {1, "Hospital Tipo IV", "Hospital Tipo IV (Nivel I a V)"},
+        {2, "Hospital Tipo II / III", "Hospital Tipo II / III (Nivel II a V)"},
+        {3, "Ambulatorio Tipo III / Especial", "Ambulatorio Urbano Tipo III / Especial (Nivel III a V)"},
+        {4, "Ambulatorio Tipo I", "Ambulatorio Urbano Tipo I (Nivel IV a V)"}
+    };
+    for (const auto& tipo : tipos) {
+        auto* chip = new QPushButton(tipo.corto, contenedorTipo);
+        chip->setProperty("selector", true);
+        chip->setProperty("tipoCompleto", tipo.completo);
+        chip->setCheckable(true);
+        chip->setCursor(Qt::PointingHandCursor);
+        chip->setMinimumWidth(0);
+        chip->setToolTip(tipo.completo);
+        grupoTipoCentro->addButton(chip, tipo.id);
+        chipsTipo->addWidget(chip);
+    }
+    grupoTipoCentro->button(1)->setChecked(true);
 
     spinRegCapacidad = new QSpinBox(this);
     spinRegCapacidad->setRange(1, 200);
@@ -121,18 +136,14 @@ void LoginWidget::configurarUI() {
     inputRegPass->setPlaceholderText("Contraseña de acceso");
 
     formReg->addRow("Nombre del Centro:", inputRegNombreCentro);
-    formReg->addRow("Clasificación MPPS:", comboRegTipoCentro);
+    formReg->addRow("Clasificación MPPS:", contenedorTipo);
     formReg->addRow("Capacidad (Camas):", spinRegCapacidad);
     formReg->addRow("Usuario nuevo:", inputRegUser);
     formReg->addRow("Contraseña:", inputRegPass);
 
     auto* btnRegistrar = new QPushButton("Registrar Centro de Salud", this);
-    btnRegistrar->setMinimumHeight(42);
+    btnRegistrar->setProperty("primario", true);
     btnRegistrar->setCursor(Qt::PointingHandCursor);
-    btnRegistrar->setStyleSheet(
-        "QPushButton { background-color: #0E9F91; color: #FFFFFF; font-weight: bold; font-size: 14px; border-radius: 8px; border: none; }"
-        "QPushButton:hover { background-color: #0B7F74; }"
-    );
 
     layoutReg->addLayout(formReg);
     layoutReg->addSpacing(10);
@@ -144,12 +155,7 @@ void LoginWidget::configurarUI() {
     pestanasAuth->setIconSize(QSize(20, 20));
 
     auto* btnVolver = new QPushButton("⬅ Volver al Menú Principal (Main)", this);
-    btnVolver->setMinimumHeight(40);
     btnVolver->setCursor(Qt::PointingHandCursor);
-    btnVolver->setStyleSheet(
-        "QPushButton { background-color: #FFFFFF; color: #2D3748; font-weight: bold; font-size: 14px; border: 2px solid #12C6B5; border-radius: 8px; }"
-        "QPushButton:hover { background-color: #E6FAF8; }"
-    );
 
     layoutPrincipal->addWidget(titulo);
     layoutPrincipal->addWidget(subtitulo);
@@ -159,67 +165,19 @@ void LoginWidget::configurarUI() {
     connect(btnEntrar, &QPushButton::clicked, this, &LoginWidget::procesarLogin);
     connect(btnRegistrar, &QPushButton::clicked, this, &LoginWidget::procesarRegistro);
     connect(btnVolver, &QPushButton::clicked, this, &LoginWidget::volverAlMain);
-
-    setStyleSheet(
-        "QWidget#LoginWidget { background-color: #F8FCFC; }"
-        "QLabel { color: #2D3748; background: transparent; font-size: 14px; }"
-        "QTabWidget::pane {"
-        "    background-color: rgba(255, 255, 255, 232);"
-        "    border: 1px solid #E2E8F0;"
-        "    border-radius: 10px;"
-        "    padding: 14px;"
-        "}"
-        "QTabBar::tab {"
-        "    background-color: #E8F9F7;"
-        "    color: #4A5568;"
-        "    padding: 10px 22px;"
-        "    border-top-left-radius: 8px;"
-        "    border-top-right-radius: 8px;"
-        "    margin-right: 4px;"
-        "    font-weight: bold;"
-        "}"
-        "QTabBar::tab:selected {"
-        "    background-color: #12C6B5;"
-        "    color: #FFFFFF;"
-        "}"
-        "QLineEdit, QComboBox, QSpinBox {"
-        "    background-color: #FFFFFF;"
-        "    color: #1A202C;"
-        "    border: 1.5px solid #CBD5E0;"
-        "    border-radius: 6px;"
-        "    padding: 6px 10px;"
-        "    font-size: 14px;"
-        "}"
-        "QLineEdit:focus, QComboBox:focus, QSpinBox:focus {"
-        "    border: 1.5px solid #12C6B5;"
-        "}"
-        "QComboBox QAbstractItemView {"
-        "    background-color: #FFFFFF;"
-        "    color: #1A202C;"
-        "    selection-background-color: #E6FAF8;"
-        "    selection-color: #0E9F91;"
-        "}"
-    );
 }
 
 void LoginWidget::resizeEvent(QResizeEvent* event) {
     QWidget::resizeEvent(event);
-    if (lblFondo) {
-        lblFondo->setGeometry(rect());
-        lblFondo->lower();
-    }
-    bool esMovil = width() < 600;
 
-for (auto* f : findChildren<QFormLayout*>()) {
-    f->setRowWrapPolicy(esMovil ? QFormLayout::WrapAllRows : QFormLayout::DontWrapRows);
-}
-for (auto* c : findChildren<QComboBox*>()) {
-    c->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
-    c->setMinimumWidth(0);
-}
-if (auto* l = layout()) {
-    l->setContentsMargins(esMovil ? 12 : 40, 16, esMovil ? 12 : 40, 16);
-}
+    const bool esMovil = width() < 600;
+    for (auto* formulario : findChildren<QFormLayout*>()) {
+        formulario->setRowWrapPolicy(esMovil ? QFormLayout::WrapAllRows : QFormLayout::DontWrapRows);
+    }
+    if (auto* distribucion = layout()) {
+        const int margen = esMovil ? 12 : 40;
+        distribucion->setContentsMargins(margen, 16, margen, 16);
+    }
 }
 
 void LoginWidget::procesarLogin() {
@@ -265,8 +223,10 @@ void LoginWidget::procesarRegistro() {
     QString nombre = inputRegNombreCentro->text().trimmed();
     QString user = inputRegUser->text().trimmed();
     QString pass = inputRegPass->text();
-    int nivelMax = comboRegTipoCentro->currentData().toInt();
-    QString tipoTexto = comboRegTipoCentro->currentText();
+    const int nivelMax = grupoTipoCentro->checkedId();
+    auto* chipTipo = grupoTipoCentro->button(nivelMax);
+    const QString tipoTexto =
+        chipTipo != nullptr ? chipTipo->property("tipoCompleto").toString() : QString();
     int capacidad = spinRegCapacidad->value();
 
     if (nombre.isEmpty() || user.isEmpty() || pass.isEmpty()) {

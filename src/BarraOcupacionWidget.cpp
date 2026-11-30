@@ -7,7 +7,7 @@
 BarraOcupacionWidget::BarraOcupacionWidget(QWidget* parent)
     : QWidget(parent)
 {
-    setMinimumSize(320, 80);
+    setMinimumSize(0, 80);
     setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
 }
 
@@ -19,7 +19,7 @@ void BarraOcupacionWidget::setDatos(int ocupado, int enCamino, int capacidadTota
     update();
 }
 
-QSize BarraOcupacionWidget::sizeHint() const { return QSize(360, 80); }
+QSize BarraOcupacionWidget::sizeHint() const { return QSize(320, 80); }
 
 QColor BarraOcupacionWidget::colorSemaforo() const
 {
