@@ -107,7 +107,7 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent),
     vistaModuloPaciente->setApiClient(api);
 
     vistaLoginCentro = new LoginWidget(api, &arbolCentros, this);
-    auto* scrollLogin = new QScrollArea(this);
+    scrollLogin = new QScrollArea(this);
     scrollLogin->setWidgetResizable(true);
     scrollLogin->setFrameShape(QFrame::NoFrame);
     scrollLogin->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
@@ -192,7 +192,7 @@ void MainWindow::configurarVistaMain() {
         pilaVistas->setCurrentWidget(vistaModuloPaciente);
     });
     connect(v, &VistaMain::centroClicked, this, [this]() {
-        pilaVistas->setCurrentWidget(vistaLoginCentro);
+        pilaVistas->setCurrentWidget(scrollLogin);
     });
     auto* scrollMain = new QScrollArea(this);
     scrollMain->setWidgetResizable(true);

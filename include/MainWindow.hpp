@@ -39,6 +39,7 @@ private:
     FormularioPacienteWidget* vistaModuloPaciente;
     LoginWidget* vistaLoginCentro;
     QWidget* vistaDashboardCentro;
+    QScrollArea* scrollLogin = nullptr;
     QScrollArea* scrollDashboard;
     QVBoxLayout* layoutDashboard = nullptr;
     QHBoxLayout* layCabecera = nullptr;
