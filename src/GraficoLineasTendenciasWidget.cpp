@@ -32,7 +32,7 @@ void GraficoLineasTendenciasWidget::paintEvent(QPaintEvent*)
         return;
     }
 
-    const int margen      = 46;
+    const int margen      = width() < 420 ? 34 : 46;
     const int altoXAxis   = 30;
     const int margenSup   = 20;
 
@@ -72,8 +72,12 @@ void GraficoLineasTendenciasWidget::paintEvent(QPaintEvent*)
     // Ticks X
     const int n = m_tendencias.size();
     const int step = (n > 1) ? anchoArea / (n - 1) : 0;
+    const int saltoEtiquetas = step > 0 ? qMax(1, 54 / step) : 1;
     for (int i = 0; i < n; ++i)
     {
+        if (i % saltoEtiquetas != 0 && i != n - 1) {
+            continue;
+        }
         const int x = margen + i * step;
         p.setPen(QColor("#424242"));
         p.drawText(QRect(x - 30, margenSup + altoArea + 6, 60, 20),

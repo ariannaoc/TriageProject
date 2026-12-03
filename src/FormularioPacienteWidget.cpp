@@ -3,6 +3,7 @@
 #include <QButtonGroup>
 #include <QDateTime>
 #include <QFile>
+#include <QFontMetrics>
 #include <QFormLayout>
 #include <QGroupBox>
 #include <QHBoxLayout>
@@ -34,6 +35,36 @@ QJsonObject leerCatalogo(const QString& ruta) {
         return {};
     }
     return documento.object();
+}
+
+QString envolverTexto(const QString& texto, int ancho, const QFontMetrics& metricas) {
+    if (ancho <= 0 || texto.isEmpty() || !texto.contains(QLatin1Char(' ')) ||
+        metricas.horizontalAdvance(texto) <= ancho) {
+        return texto;
+    }
+
+    const QStringList palabras = texto.split(QLatin1Char(' '), Qt::SkipEmptyParts);
+    QString linea;
+    QString resultado;
+    for (const QString& palabra : palabras) {
+        const QString candidata = linea.isEmpty() ? palabra : linea + QLatin1Char(' ') + palabra;
+        if (linea.isEmpty() || metricas.horizontalAdvance(candidata) <= ancho) {
+            linea = candidata;
+            continue;
+        }
+        if (!resultado.isEmpty()) {
+            resultado += QLatin1Char('\n');
+        }
+        resultado += linea;
+        linea = palabra;
+    }
+    if (!linea.isEmpty()) {
+        if (!resultado.isEmpty()) {
+            resultado += QLatin1Char('\n');
+        }
+        resultado += linea;
+    }
+    return resultado;
 }
 }
 
@@ -244,8 +275,9 @@ void FormularioPacienteWidget::configurarUI() {
     widgetSintomas->hide();
     layoutContenido->addWidget(cajaClinico);
 
-    auto* cajaAsignacion = new QGroupBox("Centro de Salud Asignado Automáticamente", this);
+    auto* cajaAsignacion = new QGroupBox("Centro de Salud Asignado", this);
     cajaAsignacion->setObjectName("asignacionGroup");
+    cajaAsignacion->setToolTip("Centro de Salud Asignado Automáticamente");
     auto* layoutAsignacion = new QVBoxLayout(cajaAsignacion);
     lblAsignacion = new QLabel("Seleccione un área, síntomas y una ubicación para ver la asignación.", this);
     lblAsignacion->setWordWrap(true);
@@ -283,17 +315,33 @@ void FormularioPacienteWidget::configurarUI() {
     connect(btnUbicacion, &QPushButton::clicked, this, &FormularioPacienteWidget::detectarUbicacion);
     connect(btnVolver, &QPushButton::clicked, this, &FormularioPacienteWidget::volverAlMain);
     connect(btnEvaluar, &QPushButton::clicked, this, &FormularioPacienteWidget::enviarFormulario);
+
+    for (QWidget* campo : {static_cast<QWidget*>(spinEdad),
+                           static_cast<QWidget*>(txtNombre),
+                           static_cast<QWidget*>(txtApellido),
+                           static_cast<QWidget*>(txtUbicacion)}) {
+        campo->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
+    }
+    for (QWidget* boton : {static_cast<QWidget*>(btnUbicacion),
+                           static_cast<QWidget*>(btnVolver),
+                           static_cast<QWidget*>(btnEvaluar)}) {
+        boton->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+    }
+    mapaSelector->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
 }
 
 void FormularioPacienteWidget::resizeEvent(QResizeEvent* event) {
     QWidget::resizeEvent(event);
 
-    const bool esMovil = width() < 600;
+    const bool esMovil = width() < 680;
     for (auto* formulario : findChildren<QFormLayout*>()) {
         formulario->setRowWrapPolicy(esMovil ? QFormLayout::WrapAllRows : QFormLayout::DontWrapRows);
+        formulario->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
+        formulario->setLabelAlignment(Qt::AlignLeft);
     }
     if (layoutContenido != nullptr) {
-        layoutContenido->setContentsMargins(esMovil ? 12 : 24, 16, esMovil ? 12 : 24, 16);
+        layoutContenido->setContentsMargins(esMovil ? 16 : 24, 16, esMovil ? 16 : 24, 16);
+        layoutContenido->setSpacing(esMovil ? 10 : 14);
     }
     const QBoxLayout::Direction direccion =
         esMovil ? QBoxLayout::TopToBottom : QBoxLayout::LeftToRight;
@@ -309,12 +357,30 @@ void FormularioPacienteWidget::resizeEvent(QResizeEvent* event) {
         btnEvaluar->setSizePolicy(esMovil ? QSizePolicy::Expanding : QSizePolicy::Preferred,
                                   QSizePolicy::Fixed);
     }
+
+    ajustarEtiquetasChips();
+}
+
+void FormularioPacienteWidget::ajustarEtiquetasChips() {
+    const bool esMovil = width() < 680;
+    const int anchoTexto = qMax(140, width() - (esMovil ? 116 : 84));
+    for (auto* boton : findChildren<QPushButton*>()) {
+        const QVariant original = boton->property("textoOriginal");
+        if (!original.isValid()) {
+            continue;
+        }
+        const QString ajustado = envolverTexto(original.toString(), anchoTexto, boton->fontMetrics());
+        if (boton->text() != ajustado) {
+            boton->setText(ajustado);
+        }
+    }
 }
 
 QPushButton* FormularioPacienteWidget::crearChip(const QString& texto, QWidget* parent,
                                                   QButtonGroup* grupo, int id) {
     auto* boton = new QPushButton(texto, parent);
     boton->setProperty("selector", true);
+    boton->setProperty("textoOriginal", texto);
     boton->setCheckable(true);
     boton->setCursor(Qt::PointingHandCursor);
     boton->setMinimumWidth(0);
@@ -479,6 +545,7 @@ void FormularioPacienteWidget::onCategoriaCambiada(int id) {
         connect(chip, &QPushButton::toggled, this, [this](bool) { actualizarAsignacion(); });
     }
 
+    ajustarEtiquetasChips();
     actualizarAsignacion();
 }
 

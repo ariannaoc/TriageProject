@@ -1,5 +1,6 @@
 #include "BarraOcupacionWidget.hpp"
 
+#include <QFontMetrics>
 #include <QPainter>
 #include <QPainterPath>
 #include <QPaintEvent>
@@ -109,30 +110,43 @@ void BarraOcupacionWidget::paintEvent(QPaintEvent*)
     f.setPointSize(9);
     f.setBold(true);
     p.setFont(f);
+    const QString textoPintado =
+        QFontMetrics(f).elidedText(textoSuperior, Qt::ElideRight, qMax(0, anchoBarra));
     p.drawText(QRect(margen, yTexto, anchoBarra, altoTexto),
-               Qt::AlignLeft | Qt::AlignVCenter, textoSuperior);
+               Qt::AlignLeft | Qt::AlignVCenter, textoPintado);
 
     // --- Texto inferior: Leyendas ---
     f.setPointSize(8);
     f.setBold(false);
     p.setFont(f);
 
-    int xLeyenda = margen;
-    int yLeyenda = yEstado + 2;
+    const QString textoLeyenda1 = "Capacidad ocupada";
+    const QString textoLeyenda2 = "Capacidad comprometida";
+    const QFontMetrics metrica(f);
+    const int anchoLeyenda1 = 16 + metrica.horizontalAdvance(textoLeyenda1);
+    const int anchoLeyenda2 = 16 + metrica.horizontalAdvance(textoLeyenda2);
+
+    int xLeyenda1 = margen;
+    int yLeyenda1 = yEstado + 2;
 
     // Leyenda 1: Ocupado (Sólido)
     p.setPen(Qt::NoPen);
     p.setBrush(color);
-    p.drawRoundedRect(xLeyenda, yLeyenda, 12, 12, 2, 2);
+    p.drawRoundedRect(xLeyenda1, yLeyenda1, 12, 12, 2, 2);
     p.setPen(QColor("#424242"));
-    p.drawText(xLeyenda + 16, yLeyenda + 10, "Capacidad ocupada");
+    p.drawText(xLeyenda1 + 16, yLeyenda1 + 10, textoLeyenda1);
 
-    // Leyenda 2: Comprometido (Rayado)
-    xLeyenda += 130; // Desplazar a la derecha
+    // Leyenda 2: Comprometido (Rayado); salta a otra fila si no cabe.
+    int xLeyenda2 = xLeyenda1 + anchoLeyenda1 + 18;
+    int yLeyenda2 = yLeyenda1;
+    if (xLeyenda2 + anchoLeyenda2 > width() - margen) {
+        xLeyenda2 = margen;
+        yLeyenda2 += 16;
+    }
     p.setPen(Qt::NoPen);
     QBrush rayadoLeyenda(color.lighter(115), Qt::BDiagPattern);
     p.setBrush(rayadoLeyenda);
-    p.drawRoundedRect(xLeyenda, yLeyenda, 12, 12, 2, 2);
+    p.drawRoundedRect(xLeyenda2, yLeyenda2, 12, 12, 2, 2);
     p.setPen(QColor("#424242"));
-    p.drawText(xLeyenda + 16, yLeyenda + 10, "Capacidad comprometida");
+    p.drawText(xLeyenda2 + 16, yLeyenda2 + 10, textoLeyenda2);
 }

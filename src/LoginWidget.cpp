@@ -9,7 +9,9 @@
 #include <QMessageBox>
 #include <QPushButton>
 #include <QResizeEvent>
+#include <QSizePolicy>
 #include <QSpinBox>
+#include <QTabBar>
 #include <QTabWidget>
 #include <QVBoxLayout>
 #include <QCryptographicHash>
@@ -153,6 +155,10 @@ void LoginWidget::configurarUI() {
     pestanasAuth->addTab(tabLogin, QIcon(":/resources/usuario.png"), "Iniciar Sesión");
     pestanasAuth->addTab(tabRegistro, QIcon(":/resources/centro_salud.png"), "Registrar Centro");
     pestanasAuth->setIconSize(QSize(20, 20));
+    pestanasAuth->setElideMode(Qt::ElideRight);
+    pestanasAuth->setUsesScrollButtons(true);
+    pestanasAuth->tabBar()->setExpanding(true);
+    pestanasAuth->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
 
     auto* btnVolver = new QPushButton("⬅ Volver al Menú Principal (Main)", this);
     btnVolver->setCursor(Qt::PointingHandCursor);
@@ -162,6 +168,20 @@ void LoginWidget::configurarUI() {
     layoutPrincipal->addWidget(pestanasAuth);
     layoutPrincipal->addWidget(btnVolver);
 
+    for (QWidget* campo : {static_cast<QWidget*>(inputLoginUser),
+                           static_cast<QWidget*>(inputLoginPass),
+                           static_cast<QWidget*>(inputRegNombreCentro),
+                           static_cast<QWidget*>(spinRegCapacidad),
+                           static_cast<QWidget*>(inputRegUser),
+                           static_cast<QWidget*>(inputRegPass)}) {
+        campo->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
+    }
+    for (QWidget* boton : {static_cast<QWidget*>(btnEntrar),
+                           static_cast<QWidget*>(btnRegistrar),
+                           static_cast<QWidget*>(btnVolver)}) {
+        boton->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+    }
+
     connect(btnEntrar, &QPushButton::clicked, this, &LoginWidget::procesarLogin);
     connect(btnRegistrar, &QPushButton::clicked, this, &LoginWidget::procesarRegistro);
     connect(btnVolver, &QPushButton::clicked, this, &LoginWidget::volverAlMain);
@@ -170,13 +190,27 @@ void LoginWidget::configurarUI() {
 void LoginWidget::resizeEvent(QResizeEvent* event) {
     QWidget::resizeEvent(event);
 
-    const bool esMovil = width() < 600;
+    const bool esMovil = width() < 680;
     for (auto* formulario : findChildren<QFormLayout*>()) {
         formulario->setRowWrapPolicy(esMovil ? QFormLayout::WrapAllRows : QFormLayout::DontWrapRows);
+        formulario->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
+        formulario->setLabelAlignment(Qt::AlignLeft);
+    }
+    if (pestanasAuth != nullptr && pestanasAuth->tabBar() != nullptr) {
+        pestanasAuth->tabBar()->setExpanding(esMovil);
+        for (int i = 0; i < pestanasAuth->count(); ++i) {
+            if (QWidget* pagina = pestanasAuth->widget(i)) {
+                if (auto* distribucionPagina = pagina->layout()) {
+                    distribucionPagina->invalidate();
+                }
+                pagina->updateGeometry();
+            }
+        }
     }
     if (auto* distribucion = layout()) {
-        const int margen = esMovil ? 12 : 40;
+        const int margen = esMovil ? 16 : 40;
         distribucion->setContentsMargins(margen, 16, margen, 16);
+        distribucion->setSpacing(esMovil ? 10 : 14);
     }
 }
 

@@ -22,6 +22,7 @@
 #include <QScrollArea>
 #include <QSizePolicy>
 #include <QShortcut>
+#include <QTabBar>
 #include <QTabWidget>
 #include <QTableWidget>
 #include <QTableWidgetItem>
@@ -158,18 +159,22 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent),
 void MainWindow::resizeEvent(QResizeEvent* event) {
     QMainWindow::resizeEvent(event);
 
-    const bool esMovil = width() < 900;
+    const bool esMovil = width() < 680;
     const QBoxLayout::Direction direccion =
         esMovil ? QBoxLayout::TopToBottom : QBoxLayout::LeftToRight;
     if (layCabecera != nullptr) {
         layCabecera->setDirection(direccion);
+        layCabecera->setSpacing(esMovil ? 12 : 20);
     }
     if (cabeceraTabla != nullptr) {
         cabeceraTabla->setDirection(direccion);
+        cabeceraTabla->setSpacing(esMovil ? 8 : 12);
+        cabeceraTabla->setStretch(2, esMovil ? 0 : 1);
     }
     if (layoutDashboard != nullptr) {
-        const int margen = esMovil ? 12 : 24;
+        const int margen = esMovil ? 14 : 24;
         layoutDashboard->setContentsMargins(margen, margen, margen, margen);
+        layoutDashboard->setSpacing(esMovil ? 12 : 16);
     }
 }
 
@@ -666,10 +671,12 @@ void MainWindow::actualizarBarraOcupacion() {
 void MainWindow::mostrarDialogoKpis() {
     QDialog dialog(this);
     dialog.setWindowTitle("Panel de KPIs");
-    dialog.resize(920, 640);
+    dialog.resize(qMin(920, qMax(320, width() - 40)), qMin(640, qMax(320, height() - 40)));
 
     auto* layout = new QVBoxLayout(&dialog);
     auto* pestañas = new QTabWidget(&dialog);
+    pestañas->setElideMode(Qt::ElideRight);
+    pestañas->setUsesScrollButtons(true);
     layout->addWidget(pestañas);
 
     auto* resumen = new QWidget(&dialog);

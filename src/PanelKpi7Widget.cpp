@@ -32,6 +32,7 @@ PanelKpi7Widget::PanelKpi7Widget(int centerId, QWidget* parent)
 
     auto* lblRango = new QLabel("Rango:", this);
     lblRango->setProperty("secundario", true);
+    lblRango->setWordWrap(true);
     layout->addWidget(lblRango);
 
     grupoRango = new QButtonGroup(this);

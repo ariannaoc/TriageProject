@@ -11,6 +11,7 @@
 #include <QPalette>
 #include <QPainter>
 #include <QPainterPath>
+#include <QSizePolicy>
 #include <QTimer>
 #include <QUrlQuery>
 #include <QVBoxLayout>
@@ -245,7 +246,11 @@ MapaSelectorWidget::MapaSelectorWidget(QWidget* parent) : QWidget(parent) {
     filaBusqueda_->setSpacing(6);
     buscador_ = new QLineEdit(this);
     buscador_->setPlaceholderText("Buscar sector, calle o centro (Nominatim)…");
+    buscador_->setMinimumWidth(0);
+    buscador_->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
     btnBuscar_ = new QPushButton("Buscar", this);
+    btnBuscar_->setMinimumWidth(0);
+    btnBuscar_->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
     filaBusqueda_->addWidget(buscador_, 1);
     filaBusqueda_->addWidget(btnBuscar_);
     layout->addLayout(filaBusqueda_);
@@ -293,9 +298,14 @@ MapaSelectorWidget::MapaSelectorWidget(QWidget* parent) : QWidget(parent) {
 
 void MapaSelectorWidget::resizeEvent(QResizeEvent* event) {
     QWidget::resizeEvent(event);
+    const bool esMovil = width() < 520;
     if (filaBusqueda_ != nullptr) {
-        filaBusqueda_->setDirection(width() < 360 ? QBoxLayout::TopToBottom
-                                                  : QBoxLayout::LeftToRight);
+        filaBusqueda_->setDirection(esMovil ? QBoxLayout::TopToBottom
+                                            : QBoxLayout::LeftToRight);
+    }
+    if (btnBuscar_ != nullptr) {
+        btnBuscar_->setSizePolicy(esMovil ? QSizePolicy::Expanding : QSizePolicy::Preferred,
+                                  QSizePolicy::Fixed);
     }
 }
 

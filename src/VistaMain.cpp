@@ -1,48 +1,43 @@
 #include "VistaMain.hpp"
 #include "ui_VistaMain.h"
-#include <QIcon>
-#include <QGraphicsOpacityEffect>
+
 #include <QBoxLayout>
+#include <QPushButton>
 #include <QResizeEvent>
+#include <QSizePolicy>
 
 VistaMain::VistaMain(QWidget* parent) : QWidget(parent), ui(new Ui::VistaMain) {
     ui->setupUi(this);
     setAttribute(Qt::WA_StyledBackground, true);
 
-    auto* efectoOpacidad = new QGraphicsOpacityEffect(this);
-    efectoOpacidad->setOpacity(0.60); // Ajusta entre 0.3 y 0.7 según qué tan tenue la quieras
-    ui->label_fondo->setGraphicsEffect(efectoOpacidad);
-    ui->label_fondo->lower();
-
-  
-
-    ui->BotonEmergencia->setIcon(QIcon(":/resources/Emergencia.png"));
-    ui->BotonEmergencia->setIconSize(QSize(28, 28));
-    ui->BotonCentroSalud->setIcon(QIcon(":/resources/Estetoscopio.png"));
-    ui->BotonCentroSalud->setIconSize(QSize(28, 28));
+    for (auto* boton : findChildren<QPushButton*>()) {
+        boton->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+    }
 
     connect(ui->BotonEmergencia, &QPushButton::clicked, this, &VistaMain::pacienteClicked);
     connect(ui->BotonCentroSalud, &QPushButton::clicked, this, &VistaMain::centroClicked);
 }
 
-
 void VistaMain::resizeEvent(QResizeEvent* event) {
     QWidget::resizeEvent(event);
 
-   if (ui->label_fondo) {
-        ui->label_fondo->setGeometry(rect());
-        ui->label_fondo->lower();
+    const bool esMovil = width() < 680;
+    const QBoxLayout::Direction direccion =
+        esMovil ? QBoxLayout::TopToBottom : QBoxLayout::LeftToRight;
+    const int margen = esMovil ? 16 : 36;
+
+    ui->layoutBotones->setDirection(direccion);
+    ui->layoutBotones->setSpacing(esMovil ? 14 : 20);
+    ui->layoutBranding->setDirection(direccion);
+    ui->layoutBranding->setSpacing(esMovil ? 8 : 12);
+
+    ui->layoutPrincipal->setContentsMargins(margen, esMovil ? 16 : 28, margen, esMovil ? 16 : 28);
+    ui->layoutPrincipal->setSpacing(esMovil ? 14 : 20);
+
+    const int margenTarjeta = esMovil ? 16 : 22;
+    for (auto* layoutTarjeta : {ui->layoutTarjetaEmergencia, ui->layoutTarjetaCentro}) {
+        layoutTarjeta->setContentsMargins(margenTarjeta, margenTarjeta, margenTarjeta, margenTarjeta);
     }
-
-    // 760 px permite activar el modo móvil antes de que los botones bloqueen el ancho mínimo
-    bool esMovil = width() < 760;
-
-    // Oculta la foto lateral en celular y la muestra en PC
-    ui->label_imagen->setVisible(!esMovil);
-
-    // Apila los botones en vertical en celular y en horizontal en PC
-    ui->layoutBotones->setDirection(esMovil ? QBoxLayout::TopToBottom : QBoxLayout::LeftToRight);
-
 }
 
 VistaMain::~VistaMain() { delete ui; }

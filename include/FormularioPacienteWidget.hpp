@@ -69,6 +69,7 @@ private:
     void configurarGps();
     void aplicarEstilos();
     void reconstruirSintomas();
+    void ajustarEtiquetasChips();
     void fallbackUbicacionPorIp();
     QPushButton* crearChip(const QString& texto, QWidget* parent,
                            QButtonGroup* grupo = nullptr, int id = -1);
