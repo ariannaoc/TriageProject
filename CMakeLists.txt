@@ -79,6 +79,12 @@ if(Qt6Positioning_FOUND)
     target_link_libraries(TriageProject PRIVATE Qt6::Positioning)
 endif()
 
+if(ANDROID)
+    # Plantilla Android propia (permisos de red y cleartext HTTP).
+    set_property(TARGET TriageProject PROPERTY QT_ANDROID_PACKAGE_SOURCE_DIR
+                 "${CMAKE_CURRENT_SOURCE_DIR}/android")
+endif()
+
 if(NOT ANDROID)
     # Servidor API REST
     add_executable(triage_api

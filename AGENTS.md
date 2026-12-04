@@ -10,7 +10,7 @@
 ## Local run / data
 - `data/triage.db` is gitignored; `triage_api` creates it from `scripts/database_setup.sql` + `seed.sql` when needed. Seed logins: `iahula_admin/admin123`, `sorjuana_admin/123456`; passwords are unsalted SHA-256 hex.
 - DB and `data/temp_patients.json` resolve from the executable location up to the repo root; override with `TRIAGE_DB_PATH` (exact `.db`) or `TRIAGE_DATA_DIR`. POST/admit rewrites tracked `data/temp_patients.json`; restore with `git checkout -- data/temp_patients.json`.
-- Server binds `0.0.0.0:8081`; GUI default is `TRIAGE_API_URL=http://127.0.0.1:8081`. Bruno requests under `tests/TriageAPI/` need a running server.
+- Server binds `0.0.0.0:8081`. The GUI/APK base URL is a compile-time constant in `src/ApiClient.cpp` (`kApiBaseUrlPorDefecto`, currently the LAN IP `192.168.1.129:8081` for Android Wi-Fi); override on desktop with `TRIAGE_API_URL`. Android custom manifest/cleartext config lives in `android/` via `QT_ANDROID_PACKAGE_SOURCE_DIR`. Bruno requests under `tests/TriageAPI/` need a running server.
 
 ## Architecture / gotchas
 - `src/main.cpp` → `MainWindow` (QStackedWidget). `ApiClient` is the only API layer; form emits `pacienteListo` → `MainWindow::enviarPaciente` → `POST /api/temp-patients`. Login is `POST /api/login` against SQLite; "Registrar Centro" and the 3 in-memory AVL centers cannot log in.

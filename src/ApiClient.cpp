@@ -9,11 +9,16 @@
 
 namespace {
 constexpr int kTimeoutMs = 8000;
+// URL base usada por el APK Android y por defecto en escritorio. Debe apuntar
+// a la IP LAN de la maquina que ejecuta triage_api (misma red Wi-Fi del movil).
+// Se puede sobreescribir con la variable de entorno TRIAGE_API_URL.
+constexpr const char* kApiBaseUrlPorDefecto = "http://192.168.1.129:8081";
 }
 
 ApiClient::ApiClient(QObject* parent)
     : QObject(parent),
-      baseUrl(qEnvironmentVariable("TRIAGE_API_URL", QString("http://127.0.0.1:8081"))) {
+      baseUrl(qEnvironmentVariable("TRIAGE_API_URL",
+                                   QString::fromLatin1(kApiBaseUrlPorDefecto))) {
     if (baseUrl.endsWith('/')) {
         baseUrl.chop(1);
     }
