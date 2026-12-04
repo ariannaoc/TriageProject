@@ -66,9 +66,13 @@ void ApiClient::createTempPatient(const QJsonObject& patient) {
     postJson("/api/temp-patients", patient, "create");
 }
 
-void ApiClient::admitPatient(int centerId, int tempId, const QString& cedula) {
+void ApiClient::admitPatient(int centerId, int tempId, const QString& cedula,
+                             const QString& firstName, const QString& lastName) {
     postJson(QString("/api/centers/%1/admit/%2").arg(centerId).arg(tempId),
-             QJsonObject{{"cedula", cedula}}, "admit");
+             QJsonObject{{"cedula", cedula},
+                         {"first_name", firstName},
+                         {"last_name", lastName}},
+             "admit");
 }
 
 void ApiClient::dischargePatient(int centerId, const QString& cedula) {
@@ -116,41 +120,53 @@ void ApiClient::fail(QNetworkReply* reply, const QString& message) {
     reply->deleteLater();
 }
 
-QString ApiClient::errorMessage(const QJsonObject& body, int status, const QString& fallback) const {
-    QString detail = body.value("message").toString();
-    if (detail.isEmpty()) {
-        detail = body.value("error").toString();
-    }
-    if (detail.isEmpty()) {
-        detail = fallback;
-    }
-    return QString("HTTP %1: %2").arg(status).arg(detail);
-}
-
 void ApiClient::onFinished(QNetworkReply* reply) {
     const QString operation = reply->property("op").toString();
     const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
     const QByteArray bytes = reply->readAll();
 
-    if (reply->error() != QNetworkReply::NoError) {
-        if (reply->property("timedOut").toBool()) {
-            fail(reply, "Tiempo de espera agotado al conectar con la API.");
-        } else {
-            fail(reply, "Error de conexión con la API: " + reply->errorString());
-        }
+    if (reply->property("timedOut").toBool()) {
+        fail(reply, "Tiempo de espera agotado al conectar con la API.");
         return;
     }
 
     QJsonParseError parseError;
     const QJsonDocument doc = QJsonDocument::fromJson(bytes, &parseError);
-    if (parseError.error != QJsonParseError::NoError) {
-        fail(reply, "Respuesta inválida de la API: " + parseError.errorString());
+    const bool jsonValido = parseError.error == QJsonParseError::NoError;
+    const QJsonObject body = jsonValido ? doc.object() : QJsonObject{};
+
+    // Qt marca error también para respuestas HTTP 4xx/5xx; en ese caso el
+    // cuerpo del servidor trae el detalle real y no debe descartarse.
+    if (reply->error() != QNetworkReply::NoError || status < 200 || status >= 300) {
+        const QString texto = QString::fromUtf8(bytes).trimmed();
+        QString detalle;
+        if (status > 0) {
+            QString servidor;
+            if (jsonValido) {
+                servidor = body.value("message").toString();
+                if (servidor.isEmpty()) {
+                    servidor = body.value("error").toString();
+                }
+            }
+            if (servidor.isEmpty()) {
+                servidor = texto;
+            }
+            if (servidor.isEmpty()) {
+                servidor = reply->errorString();
+            }
+            detalle = QString("HTTP %1: %2").arg(status).arg(servidor);
+        } else {
+            detalle = "Error de conexión con la API: " + reply->errorString();
+            if (!texto.isEmpty()) {
+                detalle += QString(" — %1").arg(texto);
+            }
+        }
+        fail(reply, detalle);
         return;
     }
 
-    const QJsonObject body = doc.object();
-    if (status < 200 || status >= 300) {
-        fail(reply, errorMessage(body, status, "Error inesperado del servidor"));
+    if (!jsonValido) {
+        fail(reply, "Respuesta inválida de la API: " + parseError.errorString());
         return;
     }
 

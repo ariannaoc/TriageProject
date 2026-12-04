@@ -39,6 +39,7 @@ qt_add_executable(TriageProject
     src/LoginWidget.cpp
     src/VistaMain.cpp
     src/VistaMain.ui
+    src/DialogoIngresoPaciente.cpp
     src/FormularioPacienteWidget.cpp
     src/MapaSelectorWidget.cpp
     ${TRIAJE_MOTORES}
@@ -53,6 +54,7 @@ qt_add_executable(TriageProject
     include/MainWindow.hpp
     include/LoginWidget.hpp
     include/VistaMain.hpp
+    include/DialogoIngresoPaciente.hpp
     include/ModelosCentro.hpp
     include/FormularioPacienteWidget.hpp
     include/FlowLayout.hpp

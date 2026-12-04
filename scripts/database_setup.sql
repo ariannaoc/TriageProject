@@ -23,13 +23,23 @@ CREATE TABLE users (
     FOREIGN KEY (center_id) REFERENCES centers(center_id) ON DELETE SET NULL
 );
 
--- PATIENTS
+-- PATIENTS (el backend guarda aquí tanto los datos demográficos como el
+-- estado de la admisión; no eliminar estas columnas sin actualizar server.cpp)
 CREATE TABLE patients (
     cedula TEXT PRIMARY KEY,
+    center_id INTEGER NOT NULL,
     first_name TEXT NOT NULL,
     last_name TEXT NOT NULL,
     age INTEGER NOT NULL CHECK(age > 0),
-    sex TEXT NOT NULL CHECK(sex IN ('M','F'))
+    sex TEXT CHECK(sex IN ('M','F')),
+    triage_level INTEGER,
+    triage_score INTEGER,
+    source TEXT NOT NULL CHECK(source IN ('SYSTEM','MANUAL')),
+    status TEXT NOT NULL CHECK(status IN ('ADMITTED','DISCHARGED')),
+    admission_date DATETIME DEFAULT CURRENT_TIMESTAMP,
+    discharge_date DATETIME NULL,
+    symptoms TEXT NULL,
+    FOREIGN KEY (center_id) REFERENCES centers(center_id)
 );
 
 -- TRIAGE RECORDS
@@ -49,6 +59,7 @@ CREATE TABLE triage_records (
 
 -- INDEXES
 CREATE INDEX idx_patients_cedula ON patients(cedula);
+CREATE INDEX idx_patients_center_status ON patients(center_id, status);
 CREATE INDEX idx_triage_cedula ON triage_records(cedula);
 CREATE INDEX idx_triage_center ON triage_records(center_id);
 CREATE INDEX idx_triage_level ON triage_records(triage_level);

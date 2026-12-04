@@ -118,6 +118,64 @@ bool hayTablas(sqlite3* db) {
     return encontradas == 3;
 }
 
+bool columnaExiste(sqlite3* db, const char* tabla, const char* columna) {
+    const std::string sql = std::string("PRAGMA table_info(") + tabla + ");";
+    sqlite3_stmt* stmt = nullptr;
+    if (sqlite3_prepare_v2(db, sql.c_str(), -1, &stmt, nullptr) != SQLITE_OK) {
+        return false;
+    }
+    bool existe = false;
+    while (sqlite3_step(stmt) == SQLITE_ROW) {
+        const auto* nombre = sqlite3_column_text(stmt, 1);
+        if (nombre != nullptr && std::string(reinterpret_cast<const char*>(nombre)) == columna) {
+            existe = true;
+            break;
+        }
+    }
+    sqlite3_finalize(stmt);
+    return existe;
+}
+
+// Bases de datos creadas con el esquema anterior (solo datos demográficos)
+// necesitan las columnas de admisión que usa el controlador. Se añaden sin
+// perder los pacientes ya registrados.
+bool migrarEsquemaPacientes(sqlite3* db, std::string& mensajeError) {
+    struct Columna {
+        const char* nombre;
+        const char* definicion;
+    };
+    const Columna columnas[] = {
+        {"center_id", "INTEGER"},
+        {"triage_level", "INTEGER"},
+        {"triage_score", "INTEGER"},
+        {"source", "TEXT NOT NULL DEFAULT 'SYSTEM'"},
+        {"status", "TEXT NOT NULL DEFAULT 'ADMITTED'"},
+        {"admission_date", "DATETIME"},
+        {"discharge_date", "DATETIME"},
+        {"symptoms", "TEXT"},
+        {"sex", "TEXT"},
+    };
+
+    for (const Columna& columna : columnas) {
+        if (columnaExiste(db, "patients", columna.nombre)) {
+            continue;
+        }
+        const std::string sql = std::string("ALTER TABLE patients ADD COLUMN ") +
+                                columna.nombre + " " + columna.definicion + ";";
+        char* error = nullptr;
+        if (sqlite3_exec(db, sql.c_str(), nullptr, nullptr, &error) != SQLITE_OK) {
+            mensajeError = error != nullptr ? error : sqlite3_errmsg(db);
+            sqlite3_free(error);
+            return false;
+        }
+    }
+
+    sqlite3_exec(db,
+                 "CREATE INDEX IF NOT EXISTS idx_patients_center_status ON patients(center_id, status);",
+                 nullptr, nullptr, nullptr);
+    return true;
+}
+
 int contarCentros(sqlite3* db) {
     sqlite3_stmt* stmt = nullptr;
     if (sqlite3_prepare_v2(db, "SELECT COUNT(*) FROM centers;", -1, &stmt, nullptr) != SQLITE_OK) {
@@ -180,6 +238,13 @@ bool inicializarBase(const fs::path& rutaDb, const fs::path& directorioDatos, co
             return false;
         }
         std::cout << "Esquema inicializado desde " << script.string() << std::endl;
+    }
+
+    std::string mensajeMigracion;
+    if (!migrarEsquemaPacientes(db, mensajeMigracion)) {
+        std::cerr << "Error al migrar el esquema de pacientes: " << mensajeMigracion << std::endl;
+        sqlite3_close(db);
+        return false;
     }
 
     if (contarCentros(db) == 0) {
@@ -604,35 +669,53 @@ int main(int argc, char* argv[])
             sqlite3_open(DB_PATH.c_str(), &db);
 
             const char *sql = R"(
-                INSERT INTO patients (cedula, center_id, first_name, last_name, age, triage_level, triage_score, source, status, symptoms)
-                VALUES (?, ?, ?, ?, ?, ?, ?, 'SYSTEM', 'ADMITTED', ?);
+                INSERT INTO patients (cedula, center_id, first_name, last_name, age, sex,
+                                      triage_level, triage_score, source, status, symptoms, admission_date)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'SYSTEM', 'ADMITTED', ?, CURRENT_TIMESTAMP);
             )";
 
-            sqlite3_stmt *stmt;
-            sqlite3_prepare_v2(db, sql, -1, &stmt, nullptr);
+            sqlite3_stmt *stmt = nullptr;
+            if (sqlite3_prepare_v2(db, sql, -1, &stmt, nullptr) != SQLITE_OK) {
+                const std::string detalle = sqlite3_errmsg(db);
+                sqlite3_close(db);
+                res.status = 500;
+                res.set_content(json{{"error", "No se pudo preparar la admisión: " + detalle}}.dump(),
+                                "application/json");
+                return;
+            }
 
-            std::string fname = payload.value("first_name", target["first_name"].get<std::string>());
-            std::string lname = payload.value("last_name", target["last_name"].get<std::string>());
-            int age = payload.value("age", target["age"].get<int>());
-            int t_level = target["triage_level"].get<int>();
-            int t_score = target["triage_score"].get<int>();
-            std::string symptoms = target["symptoms"].get<std::string>();
+            std::string fname = payload.value("first_name", target.value("first_name", std::string("")));
+            std::string lname = payload.value("last_name", target.value("last_name", std::string("")));
+            int age = payload.value("age", target.value("age", 0));
+            int t_level = target.value("triage_level", 0);
+            int t_score = target.value("triage_score", 0);
+            std::string symptoms = target.value("symptoms", std::string(""));
+            std::string sex = "M";
+            if (target.contains("sex") && target["sex"].is_string()) {
+                sex = target["sex"].get<std::string>();
+            }
+            if (sex != "F") {
+                sex = "M";
+            }
 
             sqlite3_bind_text(stmt, 1, cedula.c_str(), -1, SQLITE_STATIC);
             sqlite3_bind_int(stmt, 2, center_id);
             sqlite3_bind_text(stmt, 3, fname.c_str(), -1, SQLITE_STATIC);
             sqlite3_bind_text(stmt, 4, lname.c_str(), -1, SQLITE_STATIC);
             sqlite3_bind_int(stmt, 5, age);
-            sqlite3_bind_int(stmt, 6, t_level);
-            sqlite3_bind_int(stmt, 7, t_score);
-            sqlite3_bind_text(stmt, 8, symptoms.c_str(), -1, SQLITE_STATIC);
+            sqlite3_bind_text(stmt, 6, sex.c_str(), -1, SQLITE_STATIC);
+            sqlite3_bind_int(stmt, 7, t_level);
+            sqlite3_bind_int(stmt, 8, t_score);
+            sqlite3_bind_text(stmt, 9, symptoms.c_str(), -1, SQLITE_STATIC);
 
             if (sqlite3_step(stmt) != SQLITE_DONE)
             {
+                const std::string detalle = sqlite3_errmsg(db);
                 sqlite3_finalize(stmt);
                 sqlite3_close(db);
                 res.status = 400;
-                res.set_content(R"({"error":"No se pudo admitir el paciente"})", "application/json");
+                res.set_content(json{{"error", "No se pudo admitir el paciente: " + detalle}}.dump(),
+                                "application/json");
                 return;
             }
 
