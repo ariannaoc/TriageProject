@@ -9,6 +9,7 @@
 #include <QMessageBox>
 #include <QPushButton>
 #include <QSpinBox>
+#include <QTabBar>
 #include <QTabWidget>
 #include <QVBoxLayout>
 #include <QCryptographicHash>
@@ -34,6 +35,7 @@ LoginWidget::LoginWidget(ApiClient* api, AVLTree<CredencialCentro>* repo, QWidge
 void LoginWidget::configurarUI() {
     setObjectName("LoginWidget");
     setAttribute(Qt::WA_StyledBackground, true);
+    setMinimumWidth(0);
      
     auto* lblFondo = new QLabel(this);
    lblFondo->setObjectName("lblFondoLogin");
@@ -53,13 +55,20 @@ void LoginWidget::configurarUI() {
     // Encabezado
     auto* titulo = new QLabel("Módulo Centro de Salud — Autenticación", this);
     titulo->setAlignment(Qt::AlignCenter);
+    titulo->setWordWrap(true);
+    titulo->setMinimumWidth(0);
     titulo->setStyleSheet("font-size: 24px; font-weight: bold; color: #0E9F91; background: transparent;");
 
     auto* subtitulo = new QLabel("Acceso exclusivo para personal autorizado de la Red Asistencial de Mérida", this);
     subtitulo->setAlignment(Qt::AlignCenter);
+    subtitulo->setWordWrap(true);
+    subtitulo->setMinimumWidth(0);
     subtitulo->setStyleSheet("font-size: 13px; color: #4A5568; background: transparent; margin-bottom: 6px;");
 
     pestanasAuth = new QTabWidget(this);
+    pestanasAuth->setMinimumWidth(0);
+    pestanasAuth->setUsesScrollButtons(true);
+    pestanasAuth->tabBar()->setElideMode(Qt::ElideRight);
 
     // ==========================================
     // Pestaña 1: Iniciar sesión (LOGIN)
@@ -88,10 +97,14 @@ void LoginWidget::configurarUI() {
     );
 
     auto* notaPrueba = new QLabel("Usuario API de prueba: <b>iahula_admin</b> | Contraseña: <b>admin123</b>", this);
+    notaPrueba->setWordWrap(true);
+    notaPrueba->setMinimumWidth(0);
     notaPrueba->setStyleSheet("color: #4A5568; font-size: 12px; background: transparent;");
 
     lblEstadoLogin = new QLabel("", this);
     lblEstadoLogin->setAlignment(Qt::AlignCenter);
+    lblEstadoLogin->setWordWrap(true);
+    lblEstadoLogin->setMinimumWidth(0);
     lblEstadoLogin->setStyleSheet("color: #0E9F91; font-weight: bold; font-size: 12px; background: transparent;");
 
     layoutLogin->addSpacing(15);
@@ -223,7 +236,7 @@ void LoginWidget::resizeEvent(QResizeEvent* event) {
   
   
     }
-    bool esMovil = width() < 600;
+    const bool esMovil = width() < 768;
 
 for (auto* f : findChildren<QFormLayout*>()) {
     f->setRowWrapPolicy(esMovil ? QFormLayout::WrapAllRows : QFormLayout::DontWrapRows);

@@ -298,7 +298,7 @@ MapaSelectorWidget::MapaSelectorWidget(QWidget* parent) : QWidget(parent) {
 
 void MapaSelectorWidget::resizeEvent(QResizeEvent* event) {
     QWidget::resizeEvent(event);
-    const bool esMovil = width() < 520;
+    const bool esMovil = width() < 768;
     if (filaBusqueda_ != nullptr) {
         filaBusqueda_->setDirection(esMovil ? QBoxLayout::TopToBottom
                                             : QBoxLayout::LeftToRight);

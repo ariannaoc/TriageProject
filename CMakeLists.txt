@@ -74,6 +74,14 @@ target_link_libraries(TriageProject PRIVATE
     Qt6::Network
 )
 
+if(ANDROID)
+    set_target_properties(TriageProject PROPERTIES
+        QT_ANDROID_APP_NAME "TriageMe"
+        QT_ANDROID_APP_ICON "@mipmap/ic_launcher"
+        QT_ANDROID_PACKAGE_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/android"
+    )
+endif()
+
 if(Qt6Positioning_FOUND)
     target_compile_definitions(TriageProject PRIVATE HAVE_QT_POSITIONING)
     target_link_libraries(TriageProject PRIVATE Qt6::Positioning)

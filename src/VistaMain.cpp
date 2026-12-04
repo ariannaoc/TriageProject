@@ -11,6 +11,17 @@
 VistaMain::VistaMain(QWidget* parent) : QWidget(parent), ui(new Ui::VistaMain) {
     ui->setupUi(this);
     setAttribute(Qt::WA_StyledBackground, true);
+    setMinimumWidth(0);
+
+    // Evita que textos largos sin envolver empujen el ancho de la vista.
+    ui->badgeSistema->setWordWrap(true);
+    ui->badgeSistema->setMinimumWidth(0);
+    ui->pillBadge->setMinimumWidth(0);
+    ui->tituloMarca->setWordWrap(true);
+    ui->subtituloMain->setMinimumWidth(0);
+    ui->descripcionMain->setMinimumWidth(0);
+    ui->tarjetaEmergencia->setMinimumWidth(0);
+    ui->tarjetaCentro->setMinimumWidth(0);
 
     // 1. Imagen de fondo semitransparente 
     auto* lblFondo = new QLabel(this);
@@ -63,6 +74,11 @@ void VistaMain::resizeEvent(QResizeEvent* event) {
         lblFondo->setGeometry(rect());
         lblFondo->lower();
     }
-    bool esMovil = width() < 760;
+    const bool esMovil = width() < 768;
+    if (auto* principal = layout()) {
+        principal->setContentsMargins(esMovil ? 16 : 40, esMovil ? 16 : 28,
+                                      esMovil ? 16 : 40, esMovil ? 16 : 28);
+    }
+    ui->layoutBotones->setSpacing(esMovil ? 14 : 24);
     ui->layoutBotones->setDirection(esMovil ? QBoxLayout::TopToBottom : QBoxLayout::LeftToRight);
 }

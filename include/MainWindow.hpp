@@ -29,10 +29,12 @@ class MainWindow : public QMainWindow {
 
 protected:
     void resizeEvent(QResizeEvent* event) override;
+    bool eventFilter(QObject* watched, QEvent* event) override;
 
 private:
     ApiClient* api;
     QStackedWidget* pilaVistas;
+    QVector<QWidget*> historialNavegacion;
 
     // Vistas del sistema
     QWidget* vistaMain;
@@ -84,6 +86,10 @@ private:
     void configurarVistaMain();
     void configurarVistaPacientePlaceholder();
     void configurarVistaDashboardPlaceholder();
+    void configurarScrollTactil(QScrollArea* area);
+    void navegarA(QWidget* destino);
+    void volverAInicio();
+    void volverAtras();
     void refrescarPendientes();
     void setDashboardLoading(bool cargando);
     void actualizarCapacidad(int capacidad);

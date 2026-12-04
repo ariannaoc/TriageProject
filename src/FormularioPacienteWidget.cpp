@@ -13,6 +13,7 @@
 #include <QNetworkRequest>
 #include <QPixmap>
 #include <QScrollArea>
+#include <QScroller>
 #include "FlowLayout.hpp"
 #include <QSizePolicy>
 #include <QStringList>
@@ -156,9 +157,12 @@ void FormularioPacienteWidget::configurarUI() {
     scrollArea->setFrameShape(QFrame::NoFrame);
     scrollArea->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     scrollArea->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
+    scrollArea->viewport()->setAttribute(Qt::WA_AcceptTouchEvents, true);
+    QScroller::grabGesture(scrollArea->viewport(), QScroller::TouchGesture);
 
     auto* widgetContenido = new QWidget();
     widgetContenido->setObjectName("contenidoFormulario");
+    widgetContenido->setMinimumWidth(0);
     layoutContenido = new QVBoxLayout(widgetContenido);
     layoutContenido->setContentsMargins(24, 20, 24, 20);
     layoutContenido->setSpacing(14);
@@ -358,7 +362,12 @@ void FormularioPacienteWidget::resizeEvent(QResizeEvent* event) {
         lblFondo->lower();
     }
 
-    const bool esMovil = width() < 680;
+    const bool esMovil = width() < 768;
+    if (auto* scroll = findChild<QScrollArea*>("scrollFormulario")) {
+        scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+        scroll->setVerticalScrollBarPolicy(esMovil ? Qt::ScrollBarAlwaysOff
+                                                   : Qt::ScrollBarAsNeeded);
+    }
     for (auto* formulario : findChildren<QFormLayout*>()) {
         formulario->setRowWrapPolicy(esMovil ? QFormLayout::WrapAllRows : QFormLayout::DontWrapRows);
         formulario->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
@@ -387,7 +396,7 @@ void FormularioPacienteWidget::resizeEvent(QResizeEvent* event) {
 }
 
 void FormularioPacienteWidget::ajustarEtiquetasChips() {
-    const bool esMovil = width() < 680;
+    const bool esMovil = width() < 768;
     const int anchoTexto = qMax(140, width() - (esMovil ? 116 : 84));
     for (auto* boton : findChildren<QPushButton*>()) {
         const QVariant original = boton->property("textoOriginal");
@@ -812,7 +821,9 @@ void FormularioPacienteWidget::enviarFormulario() {
 
     std::vector<int> idsSintomas;
     QStringList etiquetasSintomas;
-    for (const auto& [id, chk] : checkSintomas) {
+    for (const auto& entrada : checkSintomas) {
+        const int id = entrada.first;
+        QPushButton* chk = entrada.second;
         if (!chk->isChecked()) {
             continue;
         }
@@ -968,6 +979,8 @@ void FormularioPacienteWidget::enviarFormulario() {
     auto* modal = new QFrame(overlay);
     modal->setObjectName("modalTriaje");
     modal->setFixedWidth(qBound(300, ventanaBase->width() - 40, 500));
+    modal->setMaximumHeight(qMax(260, ventanaBase->height() - 40));
+    modal->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Maximum);
     modal->setStyleSheet(
         "#modalTriaje { background-color: #F2FCF9; border-radius: 14px; border: 1px solid #D1EAE5; }"
         "#modalTriaje QGroupBox {"
@@ -1171,7 +1184,17 @@ void FormularioPacienteWidget::enviarFormulario() {
     filaBotonesModal->addWidget(btnAceptarModal, 1);
     layoutCuerpo->addLayout(filaBotonesModal);
 
-    layoutModal->addWidget(cuerpo);
+    auto* scrollCuerpo = new QScrollArea(modal);
+    scrollCuerpo->setWidgetResizable(true);
+    scrollCuerpo->setFrameShape(QFrame::NoFrame);
+    scrollCuerpo->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    scrollCuerpo->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
+    scrollCuerpo->setStyleSheet("QScrollArea { background: transparent; border: none; }");
+    scrollCuerpo->viewport()->setStyleSheet("background: transparent;");
+    scrollCuerpo->viewport()->setAttribute(Qt::WA_AcceptTouchEvents, true);
+    QScroller::grabGesture(scrollCuerpo->viewport(), QScroller::TouchGesture);
+    scrollCuerpo->setWidget(cuerpo);
+    layoutModal->addWidget(scrollCuerpo, 1);
     layoutOverlay->addWidget(modal);
 
     // Mostrar modal y esperar a que presione Cerrar o Aceptar
