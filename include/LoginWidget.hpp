@@ -4,6 +4,7 @@
 #include <QResizeEvent>
 #include "ModelosCentro.hpp"
 #include "ModelosApi.hpp"
+#include <QComboBox>
 
 class ApiClient;
 class QButtonGroup;
@@ -34,7 +35,8 @@ private:
     QSpinBox* spinRegCapacidad;
     QLineEdit* inputRegUser;
     QLineEdit* inputRegPass;
-
+    QComboBox* comboRegTipoCentro;
+    QLabel* lblFondo = nullptr;
     QTabWidget* pestanasAuth;
 
     void configurarUI();

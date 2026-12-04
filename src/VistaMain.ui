@@ -17,134 +17,214 @@
    <string notr="true">QWidget#VistaMain {
     background-color: #F8FAFC;
 }
+QFrame#pillBadge {
+    background-color: #E6FAF5;
+    border: 1px solid #B2F0E2;
+    border-radius: 16px;
+}
 QLabel#badgeSistema {
     color: #0F766E;
-    background-color: #F0FDFA;
-    border: 1px solid #CCFBF1;
-    border-radius: 10px;
-    padding: 4px 10px;
+    background: transparent;
+    border: none;
     font-size: 11px;
     font-weight: bold;
+    letter-spacing: 0.5px;
+}
+QLabel#lblIconoCorazon {
+    background: transparent;
+    border: none;
+}
+QLabel#lblIconoLogo {
+    background-color: #0D9488;
+    border-radius: 12px;
+    padding: 9px;
 }
 QLabel#tituloMarca {
-    font-size: 32px;
+    font-size: 34px;
     font-weight: bold;
+    background: transparent;
 }
 QLabel#subtituloMain {
-    color: #0F172A;
-    font-size: 22px;
+    color: #0D9488;
+    font-size: 21px;
     font-weight: bold;
+    background: transparent;
 }
 QLabel#descripcionMain {
     color: #64748B;
     font-size: 13px;
+    background: transparent;
 }
 QFrame#tarjetaEmergencia, QFrame#tarjetaCentro {
     background-color: #FFFFFF;
     border: 1px solid #E2E8F0;
-    border-radius: 14px;
+    border-radius: 16px;
+}
+QLabel#lblIconoAlerta {
+    background-color: #FFE4E6;
+    border: 1px solid #FECDD3;
+    border-radius: 12px;
+    padding: 10px;
+}
+QLabel#lblIconoHospital {
+    background-color: #CCFBF1;
+    border: 1px solid #99F6E4;
+    border-radius: 12px;
+    padding: 10px;
 }
 QLabel#pillEmergencia {
-    background-color: #FEF2F2;
-    color: #DC2626;
-    border: 1px solid #FECACA;
+    background-color: #FFF1F2;
+    color: #BE123C;
+    border: none;
     border-radius: 8px;
-    padding: 4px 10px;
-    font-size: 11px;
+    padding: 5px 12px;
+    font-size: 12px;
     font-weight: bold;
 }
 QLabel#pillCentro {
-    background-color: #F0FDFA;
+    background-color: #ECFEFF;
     color: #0F766E;
-    border: 1px solid #CCFBF1;
+    border: none;
     border-radius: 8px;
-    padding: 4px 10px;
-    font-size: 11px;
+    padding: 5px 12px;
+    font-size: 12px;
     font-weight: bold;
 }
 QLabel#tituloEmergencia, QLabel#tituloCentro {
     color: #0F172A;
     font-size: 20px;
     font-weight: bold;
+    background: transparent;
 }
 QLabel#descEmergencia, QLabel#descCentro {
     color: #64748B;
     font-size: 13px;
+    background: transparent;
 }
 QPushButton#BotonEmergencia {
+    background-color: #E11D48;
+    color: #FFFFFF;
+    border: none;
+    border-radius: 10px;
+    padding: 13px 20px;
+    font-weight: bold;
+    font-size: 14px;
+}
+QPushButton#BotonEmergencia:hover { background-color: #BE123C; }
+QPushButton#BotonEmergencia:pressed { background-color: #9F1239; }
+QPushButton#BotonCentroSalud {
     background-color: #0D9488;
     color: #FFFFFF;
     border: none;
-    border-radius: 8px;
-    padding: 12px 18px;
+    border-radius: 10px;
+    padding: 13px 20px;
     font-weight: bold;
-    font-size: 13px;
+    font-size: 14px;
 }
-QPushButton#BotonEmergencia:hover { background-color: #0F766E; }
-QPushButton#BotonEmergencia:pressed { background-color: #115E59; }
-QPushButton#BotonCentroSalud {
-    background-color: #FFFFFF;
-    color: #0F766E;
-    border: 2px solid #0D9488;
-    border-radius: 8px;
-    padding: 11px 18px;
-    font-weight: bold;
-    font-size: 13px;
-}
-QPushButton#BotonCentroSalud:hover { background-color: #F0FDFA; }
-QFrame#footerRed {
-    background-color: #FFFFFF;
-    border: 1px solid #E2E8F0;
-    border-radius: 12px;
-}
-QLabel#tituloFooter {
-    color: #334155;
-    font-size: 13px;
-    font-weight: bold;
-}
-QLabel#badgeRed1, QLabel#badgeRed2, QLabel#badgeRed3 {
-    background-color: #F1F5F9;
-    border: 1px solid #E2E8F0;
-    border-radius: 6px;
-    padding: 4px 10px;
-    color: #475569;
-    font-size: 11px;
-}</string>
+QPushButton#BotonCentroSalud:hover { background-color: #0F766E; }
+QPushButton#BotonCentroSalud:pressed { background-color: #115E59; }</string>
   </property>
   <layout class="QVBoxLayout" name="layoutPrincipal">
    <property name="spacing">
-    <number>20</number>
+    <number>16</number>
    </property>
    <property name="leftMargin">
-    <number>36</number>
+    <number>40</number>
    </property>
    <property name="topMargin">
     <number>28</number>
    </property>
    <property name="rightMargin">
-    <number>36</number>
+    <number>40</number>
    </property>
    <property name="bottomMargin">
     <number>28</number>
    </property>
    <item>
-    <widget class="QLabel" name="badgeSistema">
-     <property name="maximumSize">
-      <size>
-       <width>200</width>
-       <height>150</height>
-      </size>
-     </property>
-     <property name="text">
-      <string>Red asistencial de Mérida</string>
-     </property>
-     <property name="alignment">
-      <set>Qt::AlignCenter</set>
-     </property>
-     <property name="wordWrap">
-      <bool>true</bool>
-     </property>
-    </widget>
+    <layout class="QHBoxLayout" name="layoutBadge">
+     <item>
+      <spacer name="spacerBadgeIzq">
+       <property name="orientation">
+        <enum>Qt::Horizontal</enum>
+       </property>
+       <property name="sizeHint" stdset="0">
+        <size>
+         <width>40</width>
+         <height>20</height>
+        </size>
+       </property>
+      </spacer>
+     </item>
+     <item>
+      <widget class="QFrame" name="pillBadge">
+       <property name="frameShape">
+        <enum>QFrame::NoFrame</enum>
+       </property>
+       <layout class="QHBoxLayout" name="layoutPillBadge">
+        <property name="spacing">
+         <number>8</number>
+        </property>
+        <property name="leftMargin">
+         <number>14</number>
+        </property>
+        <property name="topMargin">
+         <number>5</number>
+        </property>
+        <property name="rightMargin">
+         <number>16</number>
+        </property>
+        <property name="bottomMargin">
+         <number>5</number>
+        </property>
+        <item>
+         <widget class="QLabel" name="lblIconoCorazon">
+          <property name="minimumSize">
+           <size>
+            <width>16</width>
+            <height>16</height>
+           </size>
+          </property>
+          <property name="maximumSize">
+           <size>
+            <width>16</width>
+            <height>16</height>
+           </size>
+          </property>
+          <property name="text">
+           <string/>
+          </property>
+          <property name="scaledContents">
+           <bool>true</bool>
+          </property>
+         </widget>
+        </item>
+        <item>
+         <widget class="QLabel" name="badgeSistema">
+          <property name="text">
+           <string>RED ASISTENCIAL DE MÉRIDA • NORMATIVA MPPS</string>
+          </property>
+          <property name="alignment">
+           <set>Qt::AlignCenter</set>
+          </property>
+         </widget>
+        </item>
+       </layout>
+      </widget>
+     </item>
+     <item>
+      <spacer name="spacerBadgeDer">
+       <property name="orientation">
+        <enum>Qt::Horizontal</enum>
+       </property>
+       <property name="sizeHint" stdset="0">
+        <size>
+         <width>40</width>
+         <height>20</height>
+        </size>
+       </property>
+      </spacer>
+     </item>
+    </layout>
    </item>
    <item>
     <layout class="QHBoxLayout" name="layoutBranding">
@@ -152,24 +232,69 @@ QLabel#badgeRed1, QLabel#badgeRed2, QLabel#badgeRed3 {
       <number>12</number>
      </property>
      <item>
+      <spacer name="spacerLogoIzq">
+       <property name="orientation">
+        <enum>Qt::Horizontal</enum>
+       </property>
+       <property name="sizeHint" stdset="0">
+        <size>
+         <width>40</width>
+         <height>20</height>
+        </size>
+       </property>
+      </spacer>
+     </item>
+     <item>
+      <widget class="QLabel" name="lblIconoLogo">
+       <property name="minimumSize">
+        <size>
+         <width>46</width>
+         <height>46</height>
+        </size>
+       </property>
+       <property name="maximumSize">
+        <size>
+         <width>46</width>
+         <height>46</height>
+        </size>
+       </property>
+       <property name="text">
+        <string/>
+       </property>
+       <property name="scaledContents">
+        <bool>true</bool>
+       </property>
+      </widget>
+     </item>
+     <item>
       <widget class="QLabel" name="tituloMarca">
        <property name="text">
-        <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-size:36pt; color:#0f172a;&quot;&gt;Triage&lt;/span&gt;&lt;span style=&quot; font-size:36pt; color:#0d9488;&quot;&gt;Me&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+        <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-size:34pt; color:#0f172a;&quot;&gt;Triage&lt;/span&gt;&lt;span style=&quot; font-size:34pt; color:#0d9488;&quot;&gt;Me&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
        </property>
        <property name="alignment">
         <set>Qt::AlignCenter</set>
        </property>
-       <property name="wordWrap">
-        <bool>true</bool>
-       </property>
       </widget>
+     </item>
+     <item>
+      <spacer name="spacerLogoDer">
+       <property name="orientation">
+        <enum>Qt::Horizontal</enum>
+       </property>
+       <property name="sizeHint" stdset="0">
+        <size>
+         <width>40</width>
+         <height>20</height>
+        </size>
+       </property>
+      </spacer>
      </item>
     </layout>
    </item>
    <item>
     <widget class="QLabel" name="subtituloMain">
      <property name="text">
-      <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-size:20pt; color:#0d9488;&quot;&gt;Sistema de Atención y Derviación Distribuida&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+      <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-size:20pt; color:#0d9488;&quot;&gt;Sistema de Triaje Automático y Derivación Distribuida&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
      </property>
      <property name="alignment">
       <set>Qt::AlignCenter</set>
@@ -182,7 +307,7 @@ QLabel#badgeRed1, QLabel#badgeRed2, QLabel#badgeRed3 {
    <item>
     <widget class="QLabel" name="descripcionMain">
      <property name="text">
-      <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-size:12pt; font-weight:600;&quot;&gt;Evaluación rápida de síntomas y derivación inteligente hacia la Red Asistencial de Mérida&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+      <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-size:12pt; color:#64748b;&quot;&gt;Evaluación rápida de síntomas y derivación inteligente hacia los centros de atención de Mérida.&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
      </property>
      <property name="alignment">
       <set>Qt::AlignCenter</set>
@@ -194,13 +319,16 @@ QLabel#badgeRed1, QLabel#badgeRed2, QLabel#badgeRed3 {
    </item>
    <item>
     <spacer name="spacerSuperior">
+     <property name="orientation">
+      <enum>Qt::Vertical</enum>
+     </property>
      <property name="sizeType">
-      <enum>QSizePolicy::Fixed</enum>
+      <enum>QSizePolicy::Expanding</enum>
      </property>
      <property name="sizeHint" stdset="0">
       <size>
        <width>20</width>
-       <height>5</height>
+       <height>50</height>
       </size>
      </property>
     </spacer>
@@ -208,10 +336,7 @@ QLabel#badgeRed1, QLabel#badgeRed2, QLabel#badgeRed3 {
    <item>
     <layout class="QHBoxLayout" name="layoutBotones">
      <property name="spacing">
-      <number>20</number>
-     </property>
-     <property name="sizeConstraint">
-      <enum>QLayout::SetNoConstraint</enum>
+      <number>24</number>
      </property>
      <item>
       <widget class="QFrame" name="tarjetaEmergencia">
@@ -220,47 +345,68 @@ QLabel#badgeRed1, QLabel#badgeRed2, QLabel#badgeRed3 {
        </property>
        <layout class="QVBoxLayout" name="layoutTarjetaEmergencia">
         <property name="spacing">
-         <number>12</number>
+         <number>14</number>
         </property>
         <property name="leftMargin">
-         <number>22</number>
+         <number>26</number>
         </property>
         <property name="topMargin">
-         <number>22</number>
+         <number>26</number>
         </property>
         <property name="rightMargin">
-         <number>22</number>
+         <number>26</number>
         </property>
         <property name="bottomMargin">
-         <number>22</number>
+         <number>26</number>
         </property>
         <item>
-         <widget class="QLabel" name="pillEmergencia">
-          <property name="enabled">
-           <bool>false</bool>
-          </property>
-          <property name="maximumSize">
-           <size>
-            <width>250</width>
-            <height>16777215</height>
-           </size>
-          </property>
-          <property name="contextMenuPolicy">
-           <enum>Qt::NoContextMenu</enum>
-          </property>
-          <property name="frameShape">
-           <enum>QFrame::NoFrame</enum>
-          </property>
-          <property name="text">
-           <string>ATENCIÓN INMEDIATA</string>
-          </property>
-          <property name="alignment">
-           <set>Qt::AlignLeading|Qt::AlignLeft|Qt::AlignVCenter</set>
-          </property>
-          <property name="wordWrap">
-           <bool>true</bool>
-          </property>
-         </widget>
+         <layout class="QHBoxLayout" name="layoutHeaderEmergencia">
+          <item>
+           <widget class="QLabel" name="lblIconoAlerta">
+            <property name="minimumSize">
+             <size>
+              <width>48</width>
+              <height>48</height>
+             </size>
+            </property>
+            <property name="maximumSize">
+             <size>
+              <width>48</width>
+              <height>48</height>
+             </size>
+            </property>
+            <property name="text">
+             <string/>
+            </property>
+            <property name="scaledContents">
+             <bool>true</bool>
+            </property>
+           </widget>
+          </item>
+          <item>
+           <spacer name="spacerHeaderEmergencia">
+            <property name="orientation">
+             <enum>Qt::Horizontal</enum>
+            </property>
+            <property name="sizeHint" stdset="0">
+             <size>
+              <width>40</width>
+              <height>20</height>
+             </size>
+            </property>
+           </spacer>
+          </item>
+          <item>
+           <widget class="QLabel" name="pillEmergencia">
+            <property name="text">
+             <string>Atención Inmediata</string>
+            </property>
+            <property name="alignment">
+             <set>Qt::AlignCenter</set>
+            </property>
+           </widget>
+          </item>
+         </layout>
         </item>
         <item>
          <widget class="QLabel" name="tituloEmergencia">
@@ -275,7 +421,7 @@ QLabel#badgeRed1, QLabel#badgeRed2, QLabel#badgeRed3 {
         <item>
          <widget class="QLabel" name="descEmergencia">
           <property name="text">
-           <string>Evaluación guiada de síntomas para pacientes. Obtén tu nivel de prioridad clínica y el centro asignado.</string>
+           <string>Inicie la evaluación de síntomas para clasificar el nivel de prioridad (Nivel I - V) y asignar automáticamente el centro asistencial más cercano.</string>
           </property>
           <property name="wordWrap">
            <bool>true</bool>
@@ -284,10 +430,13 @@ QLabel#badgeRed1, QLabel#badgeRed2, QLabel#badgeRed3 {
         </item>
         <item>
          <spacer name="spacerCardEmergencia">
+          <property name="orientation">
+           <enum>Qt::Vertical</enum>
+          </property>
           <property name="sizeHint" stdset="0">
            <size>
             <width>20</width>
-            <height>20</height>
+            <height>16</height>
            </size>
           </property>
          </spacer>
@@ -297,456 +446,14 @@ QLabel#badgeRed1, QLabel#badgeRed2, QLabel#badgeRed3 {
           <property name="minimumSize">
            <size>
             <width>0</width>
-            <height>46</height>
+            <height>48</height>
            </size>
-          </property>
-          <property name="palette">
-           <palette>
-            <active>
-             <colorrole role="WindowText">
-              <brush brushstyle="SolidPattern">
-               <color alpha="255">
-                <red>0</red>
-                <green>0</green>
-                <blue>0</blue>
-               </color>
-              </brush>
-             </colorrole>
-             <colorrole role="Button">
-              <brush brushstyle="SolidPattern">
-               <color alpha="255">
-                <red>255</red>
-                <green>14</green>
-                <blue>70</blue>
-               </color>
-              </brush>
-             </colorrole>
-             <colorrole role="Light">
-              <brush brushstyle="SolidPattern">
-               <color alpha="255">
-                <red>255</red>
-                <green>141</green>
-                <blue>168</blue>
-               </color>
-              </brush>
-             </colorrole>
-             <colorrole role="Midlight">
-              <brush brushstyle="SolidPattern">
-               <color alpha="255">
-                <red>255</red>
-                <green>77</green>
-                <blue>119</blue>
-               </color>
-              </brush>
-             </colorrole>
-             <colorrole role="Dark">
-              <brush brushstyle="SolidPattern">
-               <color alpha="255">
-                <red>127</red>
-                <green>7</green>
-                <blue>35</blue>
-               </color>
-              </brush>
-             </colorrole>
-             <colorrole role="Mid">
-              <brush brushstyle="SolidPattern">
-               <color alpha="255">
-                <red>170</red>
-                <green>9</green>
-                <blue>47</blue>
-               </color>
-              </brush>
-             </colorrole>
-             <colorrole role="Text">
-              <brush brushstyle="SolidPattern">
-               <color alpha="255">
-                <red>0</red>
-                <green>0</green>
-                <blue>0</blue>
-               </color>
-              </brush>
-             </colorrole>
-             <colorrole role="BrightText">
-              <brush brushstyle="SolidPattern">
-               <color alpha="255">
-                <red>255</red>
-                <green>255</green>
-                <blue>255</blue>
-               </color>
-              </brush>
-             </colorrole>
-             <colorrole role="ButtonText">
-              <brush brushstyle="SolidPattern">
-               <color alpha="255">
-                <red>0</red>
-                <green>0</green>
-                <blue>0</blue>
-               </color>
-              </brush>
-             </colorrole>
-             <colorrole role="Base">
-              <brush brushstyle="SolidPattern">
-               <color alpha="255">
-                <red>255</red>
-                <green>255</green>
-                <blue>255</blue>
-               </color>
-              </brush>
-             </colorrole>
-             <colorrole role="Window">
-              <brush brushstyle="SolidPattern">
-               <color alpha="255">
-                <red>255</red>
-                <green>14</green>
-                <blue>70</blue>
-               </color>
-              </brush>
-             </colorrole>
-             <colorrole role="Shadow">
-              <brush brushstyle="SolidPattern">
-               <color alpha="255">
-                <red>0</red>
-                <green>0</green>
-                <blue>0</blue>
-               </color>
-              </brush>
-             </colorrole>
-             <colorrole role="AlternateBase">
-              <brush brushstyle="SolidPattern">
-               <color alpha="255">
-                <red>255</red>
-                <green>134</green>
-                <blue>162</blue>
-               </color>
-              </brush>
-             </colorrole>
-             <colorrole role="ToolTipBase">
-              <brush brushstyle="SolidPattern">
-               <color alpha="255">
-                <red>255</red>
-                <green>255</green>
-                <blue>220</blue>
-               </color>
-              </brush>
-             </colorrole>
-             <colorrole role="ToolTipText">
-              <brush brushstyle="SolidPattern">
-               <color alpha="255">
-                <red>0</red>
-                <green>0</green>
-                <blue>0</blue>
-               </color>
-              </brush>
-             </colorrole>
-             <colorrole role="PlaceholderText">
-              <brush brushstyle="SolidPattern">
-               <color alpha="128">
-                <red>0</red>
-                <green>0</green>
-                <blue>0</blue>
-               </color>
-              </brush>
-             </colorrole>
-            </active>
-            <inactive>
-             <colorrole role="WindowText">
-              <brush brushstyle="SolidPattern">
-               <color alpha="255">
-                <red>0</red>
-                <green>0</green>
-                <blue>0</blue>
-               </color>
-              </brush>
-             </colorrole>
-             <colorrole role="Button">
-              <brush brushstyle="SolidPattern">
-               <color alpha="255">
-                <red>255</red>
-                <green>14</green>
-                <blue>70</blue>
-               </color>
-              </brush>
-             </colorrole>
-             <colorrole role="Light">
-              <brush brushstyle="SolidPattern">
-               <color alpha="255">
-                <red>255</red>
-                <green>141</green>
-                <blue>168</blue>
-               </color>
-              </brush>
-             </colorrole>
-             <colorrole role="Midlight">
-              <brush brushstyle="SolidPattern">
-               <color alpha="255">
-                <red>255</red>
-                <green>77</green>
-                <blue>119</blue>
-               </color>
-              </brush>
-             </colorrole>
-             <colorrole role="Dark">
-              <brush brushstyle="SolidPattern">
-               <color alpha="255">
-                <red>127</red>
-                <green>7</green>
-                <blue>35</blue>
-               </color>
-              </brush>
-             </colorrole>
-             <colorrole role="Mid">
-              <brush brushstyle="SolidPattern">
-               <color alpha="255">
-                <red>170</red>
-                <green>9</green>
-                <blue>47</blue>
-               </color>
-              </brush>
-             </colorrole>
-             <colorrole role="Text">
-              <brush brushstyle="SolidPattern">
-               <color alpha="255">
-                <red>0</red>
-                <green>0</green>
-                <blue>0</blue>
-               </color>
-              </brush>
-             </colorrole>
-             <colorrole role="BrightText">
-              <brush brushstyle="SolidPattern">
-               <color alpha="255">
-                <red>255</red>
-                <green>255</green>
-                <blue>255</blue>
-               </color>
-              </brush>
-             </colorrole>
-             <colorrole role="ButtonText">
-              <brush brushstyle="SolidPattern">
-               <color alpha="255">
-                <red>0</red>
-                <green>0</green>
-                <blue>0</blue>
-               </color>
-              </brush>
-             </colorrole>
-             <colorrole role="Base">
-              <brush brushstyle="SolidPattern">
-               <color alpha="255">
-                <red>255</red>
-                <green>255</green>
-                <blue>255</blue>
-               </color>
-              </brush>
-             </colorrole>
-             <colorrole role="Window">
-              <brush brushstyle="SolidPattern">
-               <color alpha="255">
-                <red>255</red>
-                <green>14</green>
-                <blue>70</blue>
-               </color>
-              </brush>
-             </colorrole>
-             <colorrole role="Shadow">
-              <brush brushstyle="SolidPattern">
-               <color alpha="255">
-                <red>0</red>
-                <green>0</green>
-                <blue>0</blue>
-               </color>
-              </brush>
-             </colorrole>
-             <colorrole role="AlternateBase">
-              <brush brushstyle="SolidPattern">
-               <color alpha="255">
-                <red>255</red>
-                <green>134</green>
-                <blue>162</blue>
-               </color>
-              </brush>
-             </colorrole>
-             <colorrole role="ToolTipBase">
-              <brush brushstyle="SolidPattern">
-               <color alpha="255">
-                <red>255</red>
-                <green>255</green>
-                <blue>220</blue>
-               </color>
-              </brush>
-             </colorrole>
-             <colorrole role="ToolTipText">
-              <brush brushstyle="SolidPattern">
-               <color alpha="255">
-                <red>0</red>
-                <green>0</green>
-                <blue>0</blue>
-               </color>
-              </brush>
-             </colorrole>
-             <colorrole role="PlaceholderText">
-              <brush brushstyle="SolidPattern">
-               <color alpha="128">
-                <red>0</red>
-                <green>0</green>
-                <blue>0</blue>
-               </color>
-              </brush>
-             </colorrole>
-            </inactive>
-            <disabled>
-             <colorrole role="WindowText">
-              <brush brushstyle="SolidPattern">
-               <color alpha="255">
-                <red>127</red>
-                <green>7</green>
-                <blue>35</blue>
-               </color>
-              </brush>
-             </colorrole>
-             <colorrole role="Button">
-              <brush brushstyle="SolidPattern">
-               <color alpha="255">
-                <red>255</red>
-                <green>14</green>
-                <blue>70</blue>
-               </color>
-              </brush>
-             </colorrole>
-             <colorrole role="Light">
-              <brush brushstyle="SolidPattern">
-               <color alpha="255">
-                <red>255</red>
-                <green>141</green>
-                <blue>168</blue>
-               </color>
-              </brush>
-             </colorrole>
-             <colorrole role="Midlight">
-              <brush brushstyle="SolidPattern">
-               <color alpha="255">
-                <red>255</red>
-                <green>77</green>
-                <blue>119</blue>
-               </color>
-              </brush>
-             </colorrole>
-             <colorrole role="Dark">
-              <brush brushstyle="SolidPattern">
-               <color alpha="255">
-                <red>127</red>
-                <green>7</green>
-                <blue>35</blue>
-               </color>
-              </brush>
-             </colorrole>
-             <colorrole role="Mid">
-              <brush brushstyle="SolidPattern">
-               <color alpha="255">
-                <red>170</red>
-                <green>9</green>
-                <blue>47</blue>
-               </color>
-              </brush>
-             </colorrole>
-             <colorrole role="Text">
-              <brush brushstyle="SolidPattern">
-               <color alpha="255">
-                <red>127</red>
-                <green>7</green>
-                <blue>35</blue>
-               </color>
-              </brush>
-             </colorrole>
-             <colorrole role="BrightText">
-              <brush brushstyle="SolidPattern">
-               <color alpha="255">
-                <red>255</red>
-                <green>255</green>
-                <blue>255</blue>
-               </color>
-              </brush>
-             </colorrole>
-             <colorrole role="ButtonText">
-              <brush brushstyle="SolidPattern">
-               <color alpha="255">
-                <red>127</red>
-                <green>7</green>
-                <blue>35</blue>
-               </color>
-              </brush>
-             </colorrole>
-             <colorrole role="Base">
-              <brush brushstyle="SolidPattern">
-               <color alpha="255">
-                <red>255</red>
-                <green>14</green>
-                <blue>70</blue>
-               </color>
-              </brush>
-             </colorrole>
-             <colorrole role="Window">
-              <brush brushstyle="SolidPattern">
-               <color alpha="255">
-                <red>255</red>
-                <green>14</green>
-                <blue>70</blue>
-               </color>
-              </brush>
-             </colorrole>
-             <colorrole role="Shadow">
-              <brush brushstyle="SolidPattern">
-               <color alpha="255">
-                <red>0</red>
-                <green>0</green>
-                <blue>0</blue>
-               </color>
-              </brush>
-             </colorrole>
-             <colorrole role="AlternateBase">
-              <brush brushstyle="SolidPattern">
-               <color alpha="255">
-                <red>255</red>
-                <green>14</green>
-                <blue>70</blue>
-               </color>
-              </brush>
-             </colorrole>
-             <colorrole role="ToolTipBase">
-              <brush brushstyle="SolidPattern">
-               <color alpha="255">
-                <red>255</red>
-                <green>255</green>
-                <blue>220</blue>
-               </color>
-              </brush>
-             </colorrole>
-             <colorrole role="ToolTipText">
-              <brush brushstyle="SolidPattern">
-               <color alpha="255">
-                <red>0</red>
-                <green>0</green>
-                <blue>0</blue>
-               </color>
-              </brush>
-             </colorrole>
-             <colorrole role="PlaceholderText">
-              <brush brushstyle="SolidPattern">
-               <color alpha="128">
-                <red>0</red>
-                <green>0</green>
-                <blue>0</blue>
-               </color>
-              </brush>
-             </colorrole>
-            </disabled>
-           </palette>
           </property>
           <property name="cursor">
            <cursorShape>PointingHandCursor</cursorShape>
           </property>
           <property name="text">
-           <string>Reportar una Emergencia </string>
+           <string>Iniciar Triaje de Emergencia  →</string>
           </property>
          </widget>
         </item>
@@ -760,46 +467,73 @@ QLabel#badgeRed1, QLabel#badgeRed2, QLabel#badgeRed3 {
        </property>
        <layout class="QVBoxLayout" name="layoutTarjetaCentro">
         <property name="spacing">
-         <number>12</number>
+         <number>14</number>
         </property>
         <property name="leftMargin">
-         <number>22</number>
+         <number>26</number>
         </property>
         <property name="topMargin">
-         <number>22</number>
+         <number>26</number>
         </property>
         <property name="rightMargin">
-         <number>22</number>
+         <number>26</number>
         </property>
         <property name="bottomMargin">
-         <number>22</number>
+         <number>26</number>
         </property>
         <item>
-         <widget class="QLabel" name="pillCentro">
-          <property name="enabled">
-           <bool>false</bool>
-          </property>
-          <property name="maximumSize">
-           <size>
-            <width>250</width>
-            <height>16777215</height>
-           </size>
-          </property>
-          <property name="text">
-           <string>PERSONAL AUTORIZADO</string>
-          </property>
-          <property name="alignment">
-           <set>Qt::AlignLeading|Qt::AlignLeft|Qt::AlignVCenter</set>
-          </property>
-          <property name="wordWrap">
-           <bool>true</bool>
-          </property>
-         </widget>
+         <layout class="QHBoxLayout" name="layoutHeaderCentro">
+          <item>
+           <widget class="QLabel" name="lblIconoHospital">
+            <property name="minimumSize">
+             <size>
+              <width>48</width>
+              <height>48</height>
+             </size>
+            </property>
+            <property name="maximumSize">
+             <size>
+              <width>48</width>
+              <height>48</height>
+             </size>
+            </property>
+            <property name="text">
+             <string/>
+            </property>
+            <property name="scaledContents">
+             <bool>true</bool>
+            </property>
+           </widget>
+          </item>
+          <item>
+           <spacer name="spacerHeaderCentro">
+            <property name="orientation">
+             <enum>Qt::Horizontal</enum>
+            </property>
+            <property name="sizeHint" stdset="0">
+             <size>
+              <width>40</width>
+              <height>20</height>
+             </size>
+            </property>
+           </spacer>
+          </item>
+          <item>
+           <widget class="QLabel" name="pillCentro">
+            <property name="text">
+             <string>Personal Autorizado</string>
+            </property>
+            <property name="alignment">
+             <set>Qt::AlignCenter</set>
+            </property>
+           </widget>
+          </item>
+         </layout>
         </item>
         <item>
          <widget class="QLabel" name="tituloCentro">
           <property name="text">
-           <string>Centro de Salud</string>
+           <string>Módulo Centro de Salud</string>
           </property>
           <property name="wordWrap">
            <bool>true</bool>
@@ -809,7 +543,7 @@ QLabel#badgeRed1, QLabel#badgeRed2, QLabel#badgeRed3 {
         <item>
          <widget class="QLabel" name="descCentro">
           <property name="text">
-           <string>Acceso exclusivo para personal médico y administrativo de centros hospitalarios y ambulatorios.</string>
+           <string>Acceso para personal médico y administrativo para recepción de derivaciones, gestión de capacidad y monitoreo de pacientes en tiempo real.</string>
           </property>
           <property name="wordWrap">
            <bool>true</bool>
@@ -818,10 +552,13 @@ QLabel#badgeRed1, QLabel#badgeRed2, QLabel#badgeRed3 {
         </item>
         <item>
          <spacer name="spacerCardCentro">
+          <property name="orientation">
+           <enum>Qt::Vertical</enum>
+          </property>
           <property name="sizeHint" stdset="0">
            <size>
             <width>20</width>
-            <height>20</height>
+            <height>16</height>
            </size>
           </property>
          </spacer>
@@ -831,14 +568,14 @@ QLabel#badgeRed1, QLabel#badgeRed2, QLabel#badgeRed3 {
           <property name="minimumSize">
            <size>
             <width>0</width>
-            <height>46</height>
+            <height>48</height>
            </size>
           </property>
           <property name="cursor">
            <cursorShape>PointingHandCursor</cursorShape>
           </property>
           <property name="text">
-           <string>Acceso Centro de Salud </string>
+           <string>Acceso Centro de Salud  →</string>
           </property>
          </widget>
         </item>
@@ -849,6 +586,9 @@ QLabel#badgeRed1, QLabel#badgeRed2, QLabel#badgeRed3 {
    </item>
    <item>
     <spacer name="spacerInferior">
+     <property name="orientation">
+      <enum>Qt::Vertical</enum>
+     </property>
      <property name="sizeHint" stdset="0">
       <size>
        <width>20</width>
@@ -859,6 +599,8 @@ QLabel#badgeRed1, QLabel#badgeRed2, QLabel#badgeRed3 {
    </item>
   </layout>
  </widget>
- <resources/>
+ <resources>
+  <include location="../recursos.qrc"/>
+ </resources>
  <connections/>
 </ui>

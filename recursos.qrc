@@ -9,6 +9,9 @@
         <file>resources/vistappal.png</file>
          <file>resources/csalud.png</file>
          <file>resources/fondo.png</file>
+         <file>resources/icono_corazon.png</file>
+         <file>resources/icono_alerta.png</file>
+         <file>resources/icono_hospital.png</file>
 
         <file>resources/data/centros.json</file>
         <file>resources/data/symptoms.json</file>

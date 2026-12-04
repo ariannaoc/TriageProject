@@ -7,20 +7,25 @@
 #include "PanelKpi7Widget.hpp"
 
 #include <QAbstractItemView>
+#include <QApplication>
 #include <QBoxLayout>
 #include <QButtonGroup>
 #include <QCryptographicHash>
 #include <QDialog>
+#include <QEvent>
 #include <QFrame>
 #include <QGraphicsDropShadowEffect>
 #include <QGridLayout>
 #include <QHBoxLayout>
 #include <QHeaderView>
+#include <QKeyEvent>
 #include <QLabel>
 #include <QMessageBox>
+#include <QMouseEvent>
 #include <QPalette>
 #include <QPushButton>
 #include <QScrollArea>
+#include <QScroller>
 #include <QSizePolicy>
 #include <QShortcut>
 #include <QStringList>
@@ -115,12 +120,13 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent),
     scrollLogin->setFrameShape(QFrame::NoFrame);
     scrollLogin->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     scrollLogin->setWidget(vistaLoginCentro);
+    configurarScrollTactil(scrollLogin);
     pilaVistas->addWidget(scrollLogin);
 
     configurarVistaDashboardPlaceholder();
 
     connect(vistaLoginCentro, &LoginWidget::volverAlMain, this, [this]() {
-        pilaVistas->setCurrentWidget(vistaMain);
+        volverAInicio();
     });
 
     connect(vistaLoginCentro, &LoginWidget::loginExitoso, this, &MainWindow::onLoginOk);
@@ -140,6 +146,7 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent),
             this, &MainWindow::enviarPaciente);
 
     pilaVistas->setCurrentWidget(vistaMain);
+    qApp->installEventFilter(this);
     api->health();
     api->fetchCenters();
 
@@ -161,7 +168,7 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent),
 void MainWindow::resizeEvent(QResizeEvent* event) {
     QMainWindow::resizeEvent(event);
 
-    const bool esMovil = width() < 680;
+    const bool esMovil = width() < 768;
     const QBoxLayout::Direction direccion =
         esMovil ? QBoxLayout::TopToBottom : QBoxLayout::LeftToRight;
     if (layCabecera != nullptr) {
@@ -178,6 +185,95 @@ void MainWindow::resizeEvent(QResizeEvent* event) {
         layoutDashboard->setContentsMargins(margen, margen, margen, margen);
         layoutDashboard->setSpacing(esMovil ? 12 : 16);
     }
+
+    // En móvil se ocultan las barras laterales de desplazamiento: el gesto
+    // táctil (QScroller) sigue funcionando y el contenido gana todo el ancho.
+    const Qt::ScrollBarPolicy politicaVertical =
+        esMovil ? Qt::ScrollBarAlwaysOff : Qt::ScrollBarAsNeeded;
+    for (auto* area : findChildren<QScrollArea*>()) {
+        area->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+        area->setVerticalScrollBarPolicy(politicaVertical);
+    }
+}
+
+bool MainWindow::eventFilter(QObject* watched, QEvent* event) {
+    Q_UNUSED(watched);
+
+    bool esAtras = false;
+    if (event->type() == QEvent::KeyPress) {
+        const auto* tecla = static_cast<QKeyEvent*>(event);
+        esAtras = tecla->key() == Qt::Key_Back ||
+                  (tecla->key() == Qt::Key_Left &&
+                   tecla->modifiers().testFlag(Qt::AltModifier));
+    } else if (event->type() == QEvent::MouseButtonPress) {
+        const auto* clic = static_cast<QMouseEvent*>(event);
+        esAtras = clic->button() == Qt::BackButton;
+    }
+
+    if (!esAtras) {
+        return QMainWindow::eventFilter(watched, event);
+    }
+
+    // Primero cerrar modales nativos (diálogos de KPIs, mensajes, etc.).
+    if (QWidget* modal = QApplication::activeModalWidget()) {
+        if (auto* dialogo = qobject_cast<QDialog*>(modal)) {
+            dialogo->reject();
+        } else {
+            modal->close();
+        }
+        return true;
+    }
+
+    // Luego el modal de resultado, que es un overlay propio (no QDialog).
+    if (QWidget* overlay = findChild<QWidget*>("overlayModalTriaje")) {
+        if (overlay->isVisible()) {
+            overlay->deleteLater();
+            return true;
+        }
+    }
+
+    volverAtras();
+    return true;
+}
+
+void MainWindow::navegarA(QWidget* destino) {
+    if (destino == nullptr || destino == pilaVistas->currentWidget()) {
+        return;
+    }
+    if (QWidget* actual = pilaVistas->currentWidget()) {
+        historialNavegacion.append(actual);
+    }
+    pilaVistas->setCurrentWidget(destino);
+}
+
+void MainWindow::volverAInicio() {
+    historialNavegacion.clear();
+    if (pilaVistas->currentWidget() != vistaMain) {
+        pilaVistas->setCurrentWidget(vistaMain);
+    }
+}
+
+void MainWindow::volverAtras() {
+    while (!historialNavegacion.isEmpty()) {
+        QWidget* anterior = historialNavegacion.takeLast();
+        if (anterior == nullptr) {
+            continue;
+        }
+        pilaVistas->setCurrentWidget(anterior);
+        return;
+    }
+    // Sin historial: evitar cerrar o salir de la aplicación; volver al inicio.
+    if (pilaVistas->currentWidget() != vistaMain) {
+        pilaVistas->setCurrentWidget(vistaMain);
+    }
+}
+
+void MainWindow::configurarScrollTactil(QScrollArea* area) {
+    if (area == nullptr) {
+        return;
+    }
+    area->viewport()->setAttribute(Qt::WA_AcceptTouchEvents, true);
+    QScroller::grabGesture(area->viewport(), QScroller::TouchGesture);
 }
 
 void MainWindow::precargarCentrosMerida() {
@@ -196,16 +292,17 @@ void MainWindow::configurarVistaMain() {
     vistaMain = v;
 
     connect(v, &VistaMain::pacienteClicked, this, [this]() {
-        pilaVistas->setCurrentWidget(vistaModuloPaciente);
+        navegarA(vistaModuloPaciente);
     });
     connect(v, &VistaMain::centroClicked, this, [this]() {
-        pilaVistas->setCurrentWidget(scrollLogin);
+        navegarA(scrollLogin);
     });
     auto* scrollMain = new QScrollArea(this);
     scrollMain->setWidgetResizable(true);
     scrollMain->setFrameShape(QFrame::NoFrame);
     scrollMain->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     scrollMain->setWidget(v);
+    configurarScrollTactil(scrollMain);
 
     vistaMain = scrollMain;
     pilaVistas->addWidget(vistaMain);
@@ -215,7 +312,7 @@ void MainWindow::configurarVistaPacientePlaceholder() {
     vistaModuloPaciente = new FormularioPacienteWidget(this);
 
     connect(vistaModuloPaciente, &FormularioPacienteWidget::volverAlMain, this, [this]() {
-        pilaVistas->setCurrentWidget(vistaMain);
+        volverAInicio();
     });
 
     pilaVistas->addWidget(vistaModuloPaciente);
@@ -371,11 +468,13 @@ void MainWindow::configurarVistaDashboardPlaceholder() {
     scrollDashboard->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     scrollDashboard->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
     scrollDashboard->setWidget(vistaDashboardCentro);
+    configurarScrollTactil(scrollDashboard);
+    QScroller::grabGesture(tablaPendientes->viewport(), QScroller::TouchGesture);
 
     connect(btnActualizarPendientes, &QPushButton::clicked, this, &MainWindow::refrescarPendientes);
     connect(btnVerTodosKpis, &QPushButton::clicked, this, &MainWindow::mostrarDialogoKpis);
     connect(btnCerrarSesion, &QPushButton::clicked, this, [this]() {
-        pilaVistas->setCurrentWidget(vistaMain);
+        volverAInicio();
     });
     connect(grupoFiltro, &QButtonGroup::idClicked, this,
             [this](int) { aplicarFiltroTabla(); });
@@ -400,6 +499,8 @@ void MainWindow::onLoginOk(const SesionCentro& sesion) {
     badgeCamas->setText(QString("Camas disponibles: %1").arg(capacidadDisponibleActual));
     lblKpiCamas->setText(QString::number(capacidadDisponibleActual));
 
+    historialNavegacion.clear();
+    historialNavegacion.append(vistaMain);
     pilaVistas->setCurrentWidget(scrollDashboard);
     refrescarPendientes();
 }
