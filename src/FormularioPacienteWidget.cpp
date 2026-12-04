@@ -1,5 +1,4 @@
 #include "FormularioPacienteWidget.hpp"
-
 #include <QButtonGroup>
 #include <QDateTime>
 #include <QFile>
@@ -14,14 +13,24 @@
 #include <QNetworkRequest>
 #include <QPixmap>
 #include <QScrollArea>
-
 #include "FlowLayout.hpp"
 #include <QSizePolicy>
 #include <QStringList>
 #include <QUrl>
 #include <QVBoxLayout>
-
 #include <algorithm>
+#include <QGraphicsOpacityEffect>
+#include <QLabel>
+#include <QColor>
+#include <QEventLoop>
+#include <QFrame>
+#include <QGraphicsDropShadowEffect>
+#include <QPainter>
+#include <QPainterPath>
+#include <QPen>
+#include <QPointer>
+
+
 
 namespace {
 QJsonObject leerCatalogo(const QString& ruta) {
@@ -131,6 +140,12 @@ void FormularioPacienteWidget::cargarCatalogos() {
 void FormularioPacienteWidget::configurarUI() {
     setObjectName("FormularioPacienteWidget");
     setAttribute(Qt::WA_StyledBackground, true);
+    setObjectName("FormularioPacienteWidget");
+
+ auto* lblFondo = new QLabel(this);
+ lblFondo->setObjectName("lblFondoPaciente");
+ lblFondo->setPixmap(QPixmap(":/resources/fondo.png"));
+ lblFondo->setScaledContents(true);
 
     auto* layoutPrincipal = new QVBoxLayout(this);
     layoutPrincipal->setContentsMargins(0, 0, 0, 0);
@@ -147,6 +162,10 @@ void FormularioPacienteWidget::configurarUI() {
     layoutContenido = new QVBoxLayout(widgetContenido);
     layoutContenido->setContentsMargins(24, 20, 24, 20);
     layoutContenido->setSpacing(14);
+
+    scrollArea->setStyleSheet("QScrollArea { background: transparent; border: none; }");
+    scrollArea->viewport()->setStyleSheet("background: transparent;");
+   widgetContenido->setStyleSheet("background: transparent;");
 
     auto* lblTitulo = new QLabel("Registro de Emergencia y Triaje", this);
     lblTitulo->setObjectName("tituloFormulario");
@@ -294,7 +313,7 @@ void FormularioPacienteWidget::configurarUI() {
     layoutBotones = new QHBoxLayout();
     layoutBotones->setSpacing(10);
     btnVolver = new QPushButton("⬅ Volver a Inicio", this);
-    btnEvaluar = new QPushButton("Enviar a la cola del centro", this);
+    btnEvaluar = new QPushButton("Continuar", this);
     btnEvaluar->setProperty("primario", true);
     layoutBotones->addWidget(btnVolver);
     layoutBotones->addWidget(btnEvaluar);
@@ -332,6 +351,12 @@ void FormularioPacienteWidget::configurarUI() {
 
 void FormularioPacienteWidget::resizeEvent(QResizeEvent* event) {
     QWidget::resizeEvent(event);
+
+
+    if (auto* lblFondo = findChild<QLabel*>("lblFondoPaciente")) {
+        lblFondo->setGeometry(rect());
+        lblFondo->lower();
+    }
 
     const bool esMovil = width() < 680;
     for (auto* formulario : findChildren<QFormLayout*>()) {
@@ -847,6 +872,7 @@ void FormularioPacienteWidget::enviarFormulario() {
     datos["longitud"] = lngPaciente;
     datos["source"] = "SYSTEM";
     datos["created_at"] = QDateTime::currentDateTimeUtc().toString(Qt::ISODate);
+    datos["created_at"] = QDateTime::currentDateTimeUtc().toString(Qt::ISODate);
 
     ultimoEstado = QString("Triaje %1 (%2 pts) · Centro asignado: %3 · %4 km")
                        .arg(QString::fromStdString(to_string(resTriaje.nivel_final)))
@@ -856,11 +882,380 @@ void FormularioPacienteWidget::enviarFormulario() {
     lblEstadoFormulario->setText(ultimoEstado);
     setEnviando(true);
     emit pacienteListo(datos);
+    // --- Ventana modal estilo TriageMe con fondo oscurecido ---
+    QString colorBadge = "#2563EB";
+    QString textoBadge = "NIVEL V - NO URGENTE";
+    QString textoPrioridad = "Sin urgencia · Tiempo estimado de espera: 3 a 4 horas";
+    QString textoIndicacion = "Acuda al área de atención del centro asistencial asignado.";
+
+    switch (nivel) {
+    case 1:
+        colorBadge = "#DC2626";
+        textoBadge = "NIVEL I - RESUCITACIÓN";
+        textoPrioridad = "Prioridad crítica · Atención inmediata sin demora";
+        textoIndicacion = "Diríjase de inmediato al área de emergencias del centro asignado.";
+        break;
+    case 2:
+        colorBadge = "#F26B50";
+        textoBadge = "NIVEL II - EMERGENCIA";
+        textoPrioridad = "Prioridad alta · Atención recomendada en menos de 10 min";
+        textoIndicacion = "Diríjase de inmediato al área de emergencias del centro asignado.";
+        break;
+    case 3:
+        colorBadge = "#D97706";
+        textoBadge = "NIVEL III - URGENTE";
+        textoPrioridad = "Prioridad media · Atención recomendada en 30 a 60 min";
+        textoIndicacion = "Acuda a la brevedad al área de emergencias del centro asignado.";
+        break;
+    case 4:
+        colorBadge = "#16A34A";
+        textoBadge = "NIVEL IV - POCO URGENTE";
+        textoPrioridad = "Prioridad baja · Tiempo estimado de espera: 1 a 2 horas";
+        break;
+    default:
+        break;
+    }
+
+    const QString nombreCentro = QString::fromStdString(resRuta.centro_recomendado.nombre);
+    QString direccionCentro = "Mérida, Venezuela";
+    const QJsonObject catalogoCentros = leerCatalogo(":/resources/data/centros.json");
+    for (const QJsonValue& entrada : catalogoCentros.value("centers").toArray()) {
+        const QJsonObject obj = entrada.toObject();
+        if (obj.value("center_id").toInt() == resRuta.centro_recomendado.id ||
+            obj.value("id").toInt() == resRuta.centro_recomendado.id) {
+            const QString dir = obj.value("address").toString().trimmed();
+            if (!dir.isEmpty()) {
+                direccionCentro = dir;
+            }
+            break;
+        }
+    }
+    if (direccionCentro == "Mérida, Venezuela") {
+        if (nombreCentro.contains("IAHULA", Qt::CaseInsensitive) ||
+            nombreCentro.contains("Andes", Qt::CaseInsensitive)) {
+            direccionCentro = "Av. 16 de Septiembre, Mérida";
+        } else if (nombreCentro.contains("Sor Juana", Qt::CaseInsensitive)) {
+            direccionCentro = "Av. Las Américas, Mérida";
+        } else if (nombreCentro.contains("El Llano", Qt::CaseInsensitive)) {
+            direccionCentro = "Sector El Llano, Mérida";
+        }
+    }
+
+    auto aRomano = [](int n) -> QString {
+        switch (n) {
+        case 1: return "I";
+        case 2: return "II";
+        case 3: return "III";
+        case 4: return "IV";
+        case 5: return "V";
+        default: return QString::number(n);
+        }
+    };
+
+    // Capa oscura sobre toda la ventana principal
+    QWidget* ventanaBase = window() ? window() : this;
+    auto* overlay = new QWidget(ventanaBase);
+    overlay->setObjectName("overlayModalTriaje");
+    overlay->setAttribute(Qt::WA_StyledBackground, true);
+    overlay->setStyleSheet("#overlayModalTriaje { background-color: rgba(15, 23, 42, 115); }");
+    overlay->setGeometry(ventanaBase->rect());
+
+    auto* layoutOverlay = new QVBoxLayout(overlay);
+    layoutOverlay->setContentsMargins(20, 20, 20, 20);
+    layoutOverlay->setAlignment(Qt::AlignCenter);
+
+    // Contenedor modal redondeado
+    auto* modal = new QFrame(overlay);
+    modal->setObjectName("modalTriaje");
+    modal->setFixedWidth(qBound(300, ventanaBase->width() - 40, 500));
+    modal->setStyleSheet(
+        "#modalTriaje { background-color: #F2FCF9; border-radius: 14px; border: 1px solid #D1EAE5; }"
+        "#modalTriaje QGroupBox {"
+        "    background-color: #F2FCF9;"
+        "    border: 1.5px solid #C6EAE4;"
+        "    border-radius: 12px;"
+        "    margin-top: 12px;"
+        "    padding: 18px 16px 14px 16px;"
+        "}"
+        "#modalTriaje QGroupBox::title {"
+        "    subcontrol-origin: margin;"
+        "    subcontrol-position: top left;"
+        "    left: 14px;"
+        "    padding: 0 8px;"
+        "    color: #1E293B;"
+        "    font-size: 16px;"
+        "    font-weight: bold;"
+        "    background-color: #F2FCF9;"
+        "}"
+    );
+
+    auto* sombraModal = new QGraphicsDropShadowEffect(modal);
+    sombraModal->setBlurRadius(32);
+    sombraModal->setOffset(0, 10);
+    sombraModal->setColor(QColor(15, 23, 42, 95));
+    modal->setGraphicsEffect(sombraModal);
+
+    auto* layoutModal = new QVBoxLayout(modal);
+    layoutModal->setContentsMargins(0, 0, 0, 0);
+    layoutModal->setSpacing(0);
+
+    // Barra superior ("Resultado de Triaje - TriageMe" + ×)
+    auto* barraTitulo = new QFrame(modal);
+    barraTitulo->setObjectName("barraTituloModal");
+    barraTitulo->setStyleSheet(
+        "#barraTituloModal {"
+        "    background-color: #E8ECEC;"
+        "    border-top-left-radius: 14px;"
+        "    border-top-right-radius: 14px;"
+        "    border-bottom: 1px solid #DCE3E3;"
+        "}"
+    );
+    auto* layoutBarra = new QHBoxLayout(barraTitulo);
+    layoutBarra->setContentsMargins(14, 8, 10, 8);
+
+    auto* espaciadorIzq = new QWidget(barraTitulo);
+    espaciadorIzq->setFixedWidth(24);
+    espaciadorIzq->setStyleSheet("background: transparent;");
+
+    auto* lblTituloModal = new QLabel("Resultado de Triaje - TriageMe", barraTitulo);
+    lblTituloModal->setAlignment(Qt::AlignCenter);
+    lblTituloModal->setStyleSheet(
+        "color: #1E293B; font-size: 13px; font-weight: 600; background: transparent;");
+
+    auto* btnX = new QPushButton("×", barraTitulo);
+    btnX->setFixedSize(24, 24);
+    btnX->setCursor(Qt::PointingHandCursor);
+    btnX->setStyleSheet(
+        "QPushButton { background: transparent; color: #334155; font-size: 18px; font-weight: bold; border: none; border-radius: 6px; }"
+        "QPushButton:hover { background-color: rgba(15, 23, 42, 20); }");
+
+    layoutBarra->addWidget(espaciadorIzq);
+    layoutBarra->addWidget(lblTituloModal, 1);
+    layoutBarra->addWidget(btnX);
+    layoutModal->addWidget(barraTitulo);
+
+    // Cuerpo del modal
+    auto* cuerpo = new QWidget(modal);
+    cuerpo->setStyleSheet("background: transparent;");
+    auto* layoutCuerpo = new QVBoxLayout(cuerpo);
+    layoutCuerpo->setContentsMargins(22, 16, 22, 22);
+    layoutCuerpo->setSpacing(14);
+
+    // Recuadro 1: Clasificación de la Emergencia
+    auto* grupoClasif = new QGroupBox("Clasificación de la Emergencia", cuerpo);
+    auto* layoutClasif = new QVBoxLayout(grupoClasif);
+    layoutClasif->setSpacing(10);
+
+    auto* filaPildoras = new QHBoxLayout();
+    filaPildoras->setSpacing(10);
+
+    auto* lblBadgeNivel = new QLabel(textoBadge, grupoClasif);
+    lblBadgeNivel->setAlignment(Qt::AlignCenter);
+    lblBadgeNivel->setStyleSheet(QString(
+        "background-color: %1; color: #FFFFFF; border-radius: 17px;"
+        "padding: 7px 16px; font-size: 13px; font-weight: bold;").arg(colorBadge));
+
+    auto* lblPuntajeModal = new QLabel(
+        QString("Puntaje: <b>%1</b> / 100 pts").arg(qMin(100, puntaje)), grupoClasif);
+    lblPuntajeModal->setAlignment(Qt::AlignCenter);
+    lblPuntajeModal->setStyleSheet(
+        "background-color: #FFFFFF; color: #1E293B; border: 1px solid #CBD5E1;"
+        "border-radius: 17px; padding: 6px 14px; font-size: 13px;");
+
+    filaPildoras->addWidget(lblBadgeNivel);
+    filaPildoras->addWidget(lblPuntajeModal);
+    filaPildoras->addStretch();
+
+    auto* lblPrioridad = new QLabel(textoPrioridad, grupoClasif);
+    lblPrioridad->setWordWrap(true);
+    lblPrioridad->setStyleSheet("color: #1E293B; font-size: 13px; background: transparent;");
+
+    layoutClasif->addLayout(filaPildoras);
+    layoutClasif->addWidget(lblPrioridad);
+    layoutCuerpo->addWidget(grupoClasif);
+
+    // Recuadro 2: Centro de Salud Asignado
+    auto* grupoCentro = new QGroupBox("Centro de Salud Asignado", cuerpo);
+    auto* layoutCentro = new QVBoxLayout(grupoCentro);
+    layoutCentro->setSpacing(6);
+
+    auto* filaHospital = new QHBoxLayout();
+    filaHospital->setSpacing(10);
+
+    QPixmap pixPin(22, 22);
+    pixPin.fill(Qt::transparent);
+    {
+        QPainter p(&pixPin);
+        p.setRenderHint(QPainter::Antialiasing, true);
+        p.setPen(QPen(QColor("#26A69A"), 1.8));
+        p.setBrush(Qt::NoBrush);
+        QPainterPath path;
+        path.moveTo(11, 20);
+        path.cubicTo(11, 20, 4, 13.5, 4, 8.5);
+        path.arcTo(4, 1.5, 14, 14, 180, -180);
+        path.cubicTo(18, 13.5, 11, 20, 11, 20);
+        p.drawPath(path);
+        p.drawEllipse(QPointF(11, 8.5), 2.5, 2.5);
+    }
+
+    auto* lblPin = new QLabel(grupoCentro);
+    lblPin->setPixmap(pixPin);
+    lblPin->setFixedSize(22, 22);
+    lblPin->setStyleSheet("background: transparent;");
+
+    auto* lblNombreHospital = new QLabel(nombreCentro, grupoCentro);
+    lblNombreHospital->setWordWrap(true);
+    lblNombreHospital->setStyleSheet(
+        "color: #0F172A; font-size: 15px; font-weight: bold; background: transparent;");
+
+    filaHospital->addWidget(lblPin, 0, Qt::AlignTop);
+    filaHospital->addWidget(lblNombreHospital, 1);
+    layoutCentro->addLayout(filaHospital);
+
+    auto* detallesCentro = new QVBoxLayout();
+    detallesCentro->setContentsMargins(32, 0, 0, 0);
+    detallesCentro->setSpacing(5);
+
+    auto* lblDireccion = new QLabel(direccionCentro, grupoCentro);
+    lblDireccion->setWordWrap(true);
+    lblDireccion->setStyleSheet("color: #1E293B; font-size: 13px; background: transparent;");
+
+    auto* lblDist = new QLabel(
+        QString("Distancia estimada: %1 km").arg(distancia, 0, 'f', 1), grupoCentro);
+    lblDist->setStyleSheet("color: #1E293B; font-size: 13px; background: transparent;");
+
+    auto* lblCamas = new QLabel(
+        QString("<span style='color:#22C55E; font-size:15px;'>●</span>  Nivel %1 · %2 camas disponibles")
+            .arg(aRomano(resRuta.centro_recomendado.nivel_complejidad))
+            .arg(resRuta.centro_recomendado.capacidad_disponible),
+        grupoCentro);
+    lblCamas->setStyleSheet("color: #1E293B; font-size: 13px; background: transparent;");
+
+    detallesCentro->addWidget(lblDireccion);
+    detallesCentro->addWidget(lblDist);
+    detallesCentro->addWidget(lblCamas);
+    layoutCentro->addLayout(detallesCentro);
+    layoutCuerpo->addWidget(grupoCentro);
+
+    // Indicación inferior
+    auto* lblIndicacion = new QLabel(textoIndicacion, cuerpo);
+    lblIndicacion->setAlignment(Qt::AlignCenter);
+    lblIndicacion->setWordWrap(true);
+    lblIndicacion->setStyleSheet(
+        "color: #64748B; font-size: 13px; padding: 2px 12px; background: transparent;");
+    layoutCuerpo->addWidget(lblIndicacion);
+
+    // Botones Cerrar y Aceptar
+    auto* filaBotonesModal = new QHBoxLayout();
+    filaBotonesModal->setSpacing(14);
+
+    auto* btnCerrarModal = new QPushButton("Cerrar", cuerpo);
+    btnCerrarModal->setMinimumHeight(44);
+    btnCerrarModal->setCursor(Qt::PointingHandCursor);
+    btnCerrarModal->setStyleSheet(
+        "QPushButton { background-color: #FFFFFF; color: #1E293B; border: 1.5px solid #14B8A6;"
+        "border-radius: 10px; font-size: 14px; font-weight: bold; }"
+        "QPushButton:hover { background-color: #F0FDFA; }"
+        "QPushButton:pressed { background-color: #CCFBF1; }");
+
+    auto* btnAceptarModal = new QPushButton("Aceptar", cuerpo);
+    btnAceptarModal->setMinimumHeight(44);
+    btnAceptarModal->setCursor(Qt::PointingHandCursor);
+    btnAceptarModal->setStyleSheet(
+        "QPushButton { background-color: #18B5A7; color: #FFFFFF; border: none;"
+        "border-radius: 10px; font-size: 14px; font-weight: bold; }"
+        "QPushButton:hover { background-color: #0D9488; }"
+        "QPushButton:pressed { background-color: #0F766E; }");
+
+    filaBotonesModal->addWidget(btnCerrarModal, 1);
+    filaBotonesModal->addWidget(btnAceptarModal, 1);
+    layoutCuerpo->addLayout(filaBotonesModal);
+
+    layoutModal->addWidget(cuerpo);
+    layoutOverlay->addWidget(modal);
+
+    // Mostrar modal y esperar a que presione Cerrar o Aceptar
+    QEventLoop loopModal;
+    bool aceptado = false;
+    QPointer<QWidget> overlayGuard(overlay);
+
+    connect(btnX, &QPushButton::clicked, &loopModal, &QEventLoop::quit);
+    connect(btnCerrarModal, &QPushButton::clicked, &loopModal, &QEventLoop::quit);
+    connect(btnAceptarModal, &QPushButton::clicked, &loopModal, [&aceptado, &loopModal]() {
+        aceptado = true;
+        loopModal.quit();
+    });
+    connect(overlay, &QObject::destroyed, &loopModal, &QEventLoop::quit);
+
+    overlay->raise();
+    overlay->show();
+    loopModal.exec();
+
+    if (overlayGuard) {
+        delete overlayGuard;
+    }
+    if (!aceptado) {
+        return;
+    }
 }
 
+
 void FormularioPacienteWidget::aplicarEstilos() {
+    setObjectName("FormularioPacienteWidget");
     setAttribute(Qt::WA_StyledBackground, true);
+    setStyleSheet("#FormularioPacienteWidget { background-color: #F8FCFC; }");
+
+    auto* lblFondo = new QLabel(this);
+    lblFondo->setObjectName("lblFondoPaciente");
+    lblFondo->setPixmap(QPixmap(":/resources/fondo.png"));
+    lblFondo->setScaledContents(true);
+
+    auto* opacidadFondo = new QGraphicsOpacityEffect(this);
+    opacidadFondo->setOpacity(0.25);
+    lblFondo->setGraphicsEffect(opacidadFondo);
+    lblFondo->setGeometry(rect());
+    lblFondo->lower();
+
+    for (auto* scroll : findChildren<QScrollArea*>()) {
+        scroll->setStyleSheet("QScrollArea { background: transparent; border: none; }");
+        scroll->viewport()->setStyleSheet("background: transparent;");
+        if (QWidget* contenedor = scroll->widget()) {
+            contenedor->setObjectName("contenedorScrollPaciente");
+            contenedor->setStyleSheet("#contenedorScrollPaciente { background: transparent; }");
+        }
+    }
+
     for (auto* boton : findChildren<QPushButton*>()) {
         boton->setCursor(Qt::PointingHandCursor);
     }
+
+    btnVolver->setStyleSheet(
+        "QPushButton {"
+        "    background-color: #FFFFFF;"
+        "    color: #0F766E;"
+        "    border: 2px solid #0D9488;"
+        "    border-radius: 10px;"
+        "    padding: 12px 18px;"
+        "    font-weight: bold;"
+        "    font-size: 14px;"
+        "}"
+        "QPushButton:hover { background-color: #F0FDFA; }"
+        "QPushButton:pressed { background-color: #CCFBF1; }"
+    );
+
+    // Botón "Enviar a la cola del centro" 
+    btnEvaluar->setStyleSheet(
+        "QPushButton {"
+        "    background-color: #12C6B5;"
+        "    color: #FFFFFF;"
+        "    border: none;"
+        "    border-radius: 10px;"
+        "    padding: 12px 18px;"
+        "    font-weight: bold;"
+        "    font-size: 14px;"
+        "}"
+        "QPushButton:hover { background-color: #0D9488; }"
+        "QPushButton:pressed { background-color: #0F766E; }"
+        "QPushButton:disabled { background-color: #FDA4AF; color: #FFFFFF; }"
+    );
 }

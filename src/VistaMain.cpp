@@ -1,43 +1,68 @@
 #include "VistaMain.hpp"
 #include "ui_VistaMain.h"
-
 #include <QBoxLayout>
-#include <QPushButton>
+#include <QGraphicsDropShadowEffect>
+#include <QPixmap>
 #include <QResizeEvent>
-#include <QSizePolicy>
+#include <QColor>
+#include <QLabel>
+
 
 VistaMain::VistaMain(QWidget* parent) : QWidget(parent), ui(new Ui::VistaMain) {
     ui->setupUi(this);
     setAttribute(Qt::WA_StyledBackground, true);
 
-    for (auto* boton : findChildren<QPushButton*>()) {
-        boton->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
-    }
+    // 1. Imagen de fondo semitransparente 
+    auto* lblFondo = new QLabel(this);
+    lblFondo->setObjectName("lblFondoMain");
+    lblFondo->setPixmap(QPixmap(":/resources/fondo.png"));
+    lblFondo->setScaledContents(true);
+
+    auto* opacidadFondo = new QGraphicsOpacityEffect(this);
+    opacidadFondo->setOpacity(0.25); 
+    lblFondo->setGraphicsEffect(opacidadFondo);
+    lblFondo->setGeometry(rect());
+    lblFondo->lower();
+
+    // 2. Íconos de cabecera y tarjetas
+    auto cargarIcono = [](QLabel* lbl, const QString& ruta, int tam) {
+        QPixmap pix(ruta);
+        if (!pix.isNull()) {
+            lbl->setAlignment(Qt::AlignCenter);
+            lbl->setPixmap(pix.scaled(tam, tam, Qt::KeepAspectRatio, Qt::SmoothTransformation));
+        }
+    };
+
+    cargarIcono(ui->lblIconoCorazon,  ":/resources/icono_corazon.png",  16);
+    cargarIcono(ui->lblIconoLogo,     ":/resources/csalud.png",     26);
+    cargarIcono(ui->lblIconoAlerta,   ":/resources/icono_alerta.png",   24);
+    cargarIcono(ui->lblIconoHospital, ":/resources/icono_hospital.png", 24);
+
+    // 3. Sombra suave en las dos tarjetas
+    auto aplicarSombra = [this](QWidget* tarjeta) {
+        auto* sombra = new QGraphicsDropShadowEffect(this);
+        sombra->setBlurRadius(24);
+        sombra->setOffset(0, 6);
+        sombra->setColor(QColor(15, 23, 42, 22));
+        tarjeta->setGraphicsEffect(sombra);
+    };
+    aplicarSombra(ui->tarjetaEmergencia);
+    aplicarSombra(ui->tarjetaCentro);
 
     connect(ui->BotonEmergencia, &QPushButton::clicked, this, &VistaMain::pacienteClicked);
     connect(ui->BotonCentroSalud, &QPushButton::clicked, this, &VistaMain::centroClicked);
 }
 
-void VistaMain::resizeEvent(QResizeEvent* event) {
-    QWidget::resizeEvent(event);
-
-    const bool esMovil = width() < 680;
-    const QBoxLayout::Direction direccion =
-        esMovil ? QBoxLayout::TopToBottom : QBoxLayout::LeftToRight;
-    const int margen = esMovil ? 16 : 36;
-
-    ui->layoutBotones->setDirection(direccion);
-    ui->layoutBotones->setSpacing(esMovil ? 14 : 20);
-    ui->layoutBranding->setDirection(direccion);
-    ui->layoutBranding->setSpacing(esMovil ? 8 : 12);
-
-    ui->layoutPrincipal->setContentsMargins(margen, esMovil ? 16 : 28, margen, esMovil ? 16 : 28);
-    ui->layoutPrincipal->setSpacing(esMovil ? 14 : 20);
-
-    const int margenTarjeta = esMovil ? 16 : 22;
-    for (auto* layoutTarjeta : {ui->layoutTarjetaEmergencia, ui->layoutTarjetaCentro}) {
-        layoutTarjeta->setContentsMargins(margenTarjeta, margenTarjeta, margenTarjeta, margenTarjeta);
-    }
+VistaMain::~VistaMain() {
+    delete ui;
 }
 
-VistaMain::~VistaMain() { delete ui; }
+void VistaMain::resizeEvent(QResizeEvent* event) {
+    QWidget::resizeEvent(event);
+    if (auto* lblFondo = findChild<QLabel*>("lblFondoMain")) {
+        lblFondo->setGeometry(rect());
+        lblFondo->lower();
+    }
+    bool esMovil = width() < 760;
+    ui->layoutBotones->setDirection(esMovil ? QBoxLayout::TopToBottom : QBoxLayout::LeftToRight);
+}

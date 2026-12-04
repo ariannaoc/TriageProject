@@ -10,6 +10,9 @@
 #include <QSpinBox>
 #include <QTimer>
 #include <QWidget>
+#include <QGraphicsOpacityEffect>
+#include <QPixmap>
+#include <QResizeEvent>
 
 #ifdef HAVE_QT_POSITIONING
 #include <QGeoPositionInfo>
