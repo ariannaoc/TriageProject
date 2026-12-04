@@ -21,7 +21,8 @@ public:
     void fetchAdmittedPatients(int centerId);
     void fetchTrends(int centerId, int days);
     void createTempPatient(const QJsonObject& patient);
-    void admitPatient(int centerId, int tempId, const QString& cedula);
+    void admitPatient(int centerId, int tempId, const QString& cedula,
+                      const QString& firstName, const QString& lastName);
     void dischargePatient(int centerId, const QString& cedula);
     void dischargePatientById(int centerId, int patientId);
 
@@ -49,5 +50,4 @@ private:
     void postJson(const QString& path, const QJsonObject& body, const QString& operation);
     void prepareReply(QNetworkReply* reply, const QString& operation);
     void fail(QNetworkReply* reply, const QString& message);
-    QString errorMessage(const QJsonObject& body, int status, const QString& fallback) const;
 };

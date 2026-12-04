@@ -1,5 +1,6 @@
 #include "MainWindow.hpp"
 #include "ApiClient.hpp"
+#include "DialogoIngresoPaciente.hpp"
 #include "VistaMain.hpp"
 #include "BarraOcupacionWidget.hpp"
 #include "PanelKpi3Widget.hpp"
@@ -22,6 +23,7 @@
 #include <QScrollArea>
 #include <QSizePolicy>
 #include <QShortcut>
+#include <QStringList>
 #include <QTabBar>
 #include <QTabWidget>
 #include <QTableWidget>
@@ -494,6 +496,17 @@ void MainWindow::onRequestFailed(const QString& operation, const QString& messag
         return;
     }
 
+    if (operation == "admit" || operation == "discharge" || operation == "discharge-id") {
+        operacionDashboardEnCurso = false;
+        vistaModuloPaciente->setEnviando(false);
+        setDashboardLoading(false);
+        lblEstadoDashboard->setText(operation == "admit"
+                                        ? "No se pudo ingresar al paciente."
+                                        : "No se pudo dar de alta al paciente.");
+        QMessageBox::critical(this, "Error de la API", message);
+        return;
+    }
+
     vistaModuloPaciente->setEnviando(false);
     if (!operacionDashboardEnCurso) {
         return;
@@ -721,17 +734,49 @@ void MainWindow::ingresarFila(int fila) {
         return;
     }
 
-    QString cedula;
-    if (auto* item = tablaPendientes->item(fila, 1)) {
-        cedula = item->text();
+    const FilaPaciente& seleccion = filasPacientes.at(fila);
+    PacienteTemp paciente;
+    bool encontrado = false;
+    for (const PacienteTemp& pendiente : pendientesActuales) {
+        if (pendiente.id == seleccion.id) {
+            paciente = pendiente;
+            encontrado = true;
+            break;
+        }
     }
+
+    QString cedula = encontrado ? paciente.cedula : QString();
     if (cedula == "Sin cédula") {
         cedula.clear();
+    }
+    QString nombre = encontrado ? paciente.firstName : QString();
+    QString apellido = encontrado ? paciente.lastName : QString();
+
+    if (!encontrado) {
+        if (auto* item = tablaPendientes->item(fila, 1)) {
+            cedula = item->text();
+        }
+        if (cedula == "Sin cédula") {
+            cedula.clear();
+        }
+        if (auto* item = tablaPendientes->item(fila, 2)) {
+            const QStringList partes = item->text().split(' ', Qt::SkipEmptyParts);
+            if (!partes.isEmpty()) {
+                nombre = partes.first();
+                apellido = partes.mid(1).join(' ');
+            }
+        }
+    }
+
+    DialogoIngresoPaciente dialogo(cedula, nombre, apellido, this);
+    if (dialogo.exec() != QDialog::Accepted) {
+        return;
     }
 
     operacionDashboardEnCurso = true;
     setDashboardLoading(true);
-    api->admitPatient(centerIdActual, filasPacientes.at(fila).id, cedula);
+    api->admitPatient(centerIdActual, seleccion.id, dialogo.cedula(),
+                      dialogo.nombre(), dialogo.apellido());
 }
 
 void MainWindow::darAltaFila(int fila) {

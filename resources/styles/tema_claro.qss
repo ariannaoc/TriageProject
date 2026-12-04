@@ -40,6 +40,10 @@ QWidget#contenedorSintomas {
     border-radius: 10px;
 }
 
+QDialog#dialogoIngreso {
+    background: #FFFFFF;
+}
+
 QGroupBox {
     background: #FFFFFF;
     border: 1px solid #E2E8F0;
