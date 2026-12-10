@@ -87,7 +87,6 @@ FormularioPacienteWidget::FormularioPacienteWidget(QWidget* parent)
     aplicarEstilos();
     configurarGps();
     gestorCentros_.cargarCentros(centrosLocales());
-    actualizarAsignacion();
 }
 
 void FormularioPacienteWidget::cargarCatalogos() {
@@ -240,24 +239,11 @@ void FormularioPacienteWidget::configurarUI() {
 
     auto* cajaRiesgos = new QGroupBox("Paso 1 - Factores de Riesgo", this);
     auto* chipsRiesgos = new FlowLayout(cajaRiesgos, 0, 8);
-    for (const auto& factor : factoresTriaje) {
-        if (factor.esReglaEdad) {
-            auto* lblRegla = new QLabel(
-                QString::fromStdString(factor.nombre) +
-                    QString(" (+%1 pts, se aplica automáticamente)").arg(factor.puntos),
-                this);
-            lblRegla->setWordWrap(true);
-            lblRegla->setProperty("secundario", true);
-            chipsRiesgos->addWidget(lblRegla);
-        }
-    }
     const QJsonObject riesgosDoc = leerCatalogo(":/resources/data/risk_factors.json");
     for (const QJsonValue& entrada : riesgosDoc.value("risk_factors").toArray()) {
         const QJsonObject factor = entrada.toObject();
         const QString id = factor.value("id").toString();
-        const QString etiqueta = QString("%1 (+%2 pts)")
-                                     .arg(factor.value("name").toString())
-                                     .arg(factor.value("points").toInt());
+        const QString etiqueta = factor.value("name").toString();
         auto* chip = crearChip(etiqueta, cajaRiesgos);
         chip->setToolTip(factor.value("description").toString());
         const QJsonObject restricciones = factor.value("constraints").toObject();
@@ -266,7 +252,6 @@ void FormularioPacienteWidget::configurarUI() {
         chip->setProperty("edadMax", restricciones.value("max_age").toInt());
         checkFactores[id] = chip;
         chipsRiesgos->addWidget(chip);
-        connect(chip, &QPushButton::toggled, this, [this](bool) { actualizarAsignacion(); });
     }
     layoutContenido->addWidget(cajaRiesgos);
 
@@ -297,16 +282,6 @@ void FormularioPacienteWidget::configurarUI() {
     layoutClinico->addWidget(widgetSintomas);
     widgetSintomas->hide();
     layoutContenido->addWidget(cajaClinico);
-
-    auto* cajaAsignacion = new QGroupBox("Centro de Salud Asignado", this);
-    cajaAsignacion->setObjectName("asignacionGroup");
-    cajaAsignacion->setToolTip("Centro de Salud Asignado Automáticamente");
-    auto* layoutAsignacion = new QVBoxLayout(cajaAsignacion);
-    lblAsignacion = new QLabel("Seleccione un área, síntomas y una ubicación para ver la asignación.", this);
-    lblAsignacion->setWordWrap(true);
-    lblAsignacion->setTextInteractionFlags(Qt::TextSelectableByMouse);
-    layoutAsignacion->addWidget(lblAsignacion);
-    layoutContenido->addWidget(cajaAsignacion);
 
     lblEstadoFormulario = new QLabel("", this);
     lblEstadoFormulario->setObjectName("estadoFormulario");
@@ -478,7 +453,6 @@ void FormularioPacienteWidget::setCentros(const QVector<CentroInfo>& centros) {
         }
     }
     gestorCentros_.cargarCentros(cargados);
-    actualizarAsignacion();
 }
 
 std::vector<CentroSalud> FormularioPacienteWidget::centrosLocales() const {
@@ -538,8 +512,6 @@ void FormularioPacienteWidget::verificarEmbarazo() {
             chk->setChecked(false);
         }
     }
-
-    actualizarAsignacion();
 }
 
 void FormularioPacienteWidget::reconstruirSintomas() {
@@ -561,7 +533,6 @@ void FormularioPacienteWidget::onCategoriaCambiada(int id) {
     if (categoriaActual < 0) {
         lblGuiaSintomas->show();
         widgetSintomas->hide();
-        actualizarAsignacion();
         return;
     }
 
@@ -570,17 +541,12 @@ void FormularioPacienteWidget::onCategoriaCambiada(int id) {
     widgetSintomas->show();
 
     for (const OpcionSintoma& opcion : opcionesCategoriaActual) {
-        auto* chip = crearChip(
-            QString::fromStdString(opcion.etiqueta) +
-                QString(" (+%1 pts)").arg(opcion.base_points),
-            widgetSintomas);
+        auto* chip = crearChip(QString::fromStdString(opcion.etiqueta), widgetSintomas);
         layoutSintomas->addWidget(chip);
         checkSintomas[opcion.id] = chip;
-        connect(chip, &QPushButton::toggled, this, [this](bool) { actualizarAsignacion(); });
     }
 
     ajustarEtiquetasChips();
-    actualizarAsignacion();
 }
 
 void FormularioPacienteWidget::detectarUbicacion() {
@@ -708,7 +674,6 @@ void FormularioPacienteWidget::onUbicacionSeleccionada(double latitud, double lo
     lblUbicacionEstado->setText(QString("Ubicación seleccionada: %1, %2")
                                     .arg(latitud, 0, 'f', 6)
                                     .arg(longitud, 0, 'f', 6));
-    actualizarAsignacion();
 }
 
 char FormularioPacienteWidget::sexoSeleccionado() const {
@@ -747,30 +712,6 @@ bool FormularioPacienteWidget::calcularTriajeYCentro(ResultadoTriaje& triaje,
 
     ruta = motorEnrutamiento_.recomendar(triaje, latPaciente, lngPaciente, gestorCentros_);
     return true;
-}
-
-void FormularioPacienteWidget::actualizarAsignacion() {
-    ResultadoTriaje triaje;
-    ResultadoEnrutamiento ruta;
-    if (!calcularTriajeYCentro(triaje, ruta)) {
-        lblAsignacion->setText("Seleccione un área, síntomas y una ubicación para ver la asignación.");
-        return;
-    }
-
-    const QString nivel = QString::fromStdString(to_string(triaje.nivel_final));
-    if (ruta.sin_centro_disponible) {
-        lblAsignacion->setText(QString("Nivel de triaje: %1\nSin centro disponible para este nivel y ubicación.")
-                                   .arg(nivel));
-        return;
-    }
-
-    const double distancia = MotorEnrutamiento::distanciaKm(
-        latPaciente, lngPaciente,
-        ruta.centro_recomendado.latitud, ruta.centro_recomendado.longitud);
-    lblAsignacion->setText(QString("Centro: %1\nDistancia estimada: %2 km\nNivel de triaje: %3")
-                               .arg(QString::fromStdString(ruta.centro_recomendado.nombre))
-                               .arg(distancia, 0, 'f', 1)
-                               .arg(nivel));
 }
 
 bool FormularioPacienteWidget::allowAmbulancia(NivelTriaje nivel) const {

@@ -60,14 +60,7 @@ QGroupBox::title {
     border-radius: 4px;
 }
 
-QGroupBox#asignacionGroup {
-    background: #F0FDFA;
-    border: 1px solid #99F6E4;
-}
 
-QGroupBox#asignacionGroup::title {
-    color: #0F766E;
-}
 
 QFrame#tarjeta {
     background: #FFFFFF;

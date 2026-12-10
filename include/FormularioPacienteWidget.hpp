@@ -63,7 +63,6 @@ private slots:
     void onPosicionActualizada(const QGeoPositionInfo& info);
 #endif
     void onUbicacionSeleccionada(double latitud, double longitud);
-    void actualizarAsignacion();
     void enviarFormulario();
 
 private:
@@ -101,7 +100,6 @@ private:
     FlowLayout* layoutSintomas;
     QLabel* lblGuiaSintomas;
 
-    QLabel* lblAsignacion;
     QLabel* lblEstadoFormulario;
 
     QPushButton* btnEvaluar;

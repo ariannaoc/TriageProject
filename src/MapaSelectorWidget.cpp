@@ -248,6 +248,10 @@ MapaSelectorWidget::MapaSelectorWidget(QWidget* parent) : QWidget(parent) {
     buscador_->setPlaceholderText("Buscar sector, calle o centro (Nominatim)…");
     buscador_->setMinimumWidth(0);
     buscador_->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+    buscador_->setStyleSheet(
+        "QLineEdit { background-color: #FFFFFF; color: #1E293B; border: 1px solid #CBD5E1; "
+        "border-radius: 6px; padding: 4px 8px; }"
+        "QLineEdit:focus { border: 1px solid #0D9488; }");
     btnBuscar_ = new QPushButton("Buscar", this);
     btnBuscar_->setMinimumWidth(0);
     btnBuscar_->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
