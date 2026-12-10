@@ -238,9 +238,25 @@ void MapaCanvas::wheelEvent(QWheelEvent* event) {
 }
 
 MapaSelectorWidget::MapaSelectorWidget(QWidget* parent) : QWidget(parent) {
+    setObjectName("MapaSelectorWidget");
+    setAttribute(Qt::WA_StyledBackground, true);
     auto* layout = new QVBoxLayout(this);
     layout->setContentsMargins(0, 0, 0, 0);
     layout->setSpacing(6);
+    setStyleSheet(
+        "#MapaSelectorWidget QLineEdit {"
+        "  background-color: #FFFFFF; color: #0F172A;"
+        "  border: 1.5px solid #CBD5E1; border-radius: 10px;"
+        "  padding: 8px 10px; min-height: 44px;"
+        "}"
+        "#MapaSelectorWidget QLineEdit:focus { border: 2px solid #0D9488; padding: 7px 9px; }"
+        "#MapaSelectorWidget QPushButton {"
+        "  background-color: #FFFFFF; color: #0F172A;"
+        "  border: 1.5px solid #CBD5E1; border-radius: 10px;"
+        "  padding: 8px 14px; min-height: 44px; font-weight: 600;"
+        "}"
+        "#MapaSelectorWidget QPushButton:hover { background-color: #F0FDFA; border-color: #0D9488; color: #0F766E; }"
+        "#MapaSelectorWidget QPushButton:pressed { background-color: #CCFBF1; }");
 
     filaBusqueda_ = new QHBoxLayout();
     filaBusqueda_->setSpacing(6);
@@ -248,10 +264,6 @@ MapaSelectorWidget::MapaSelectorWidget(QWidget* parent) : QWidget(parent) {
     buscador_->setPlaceholderText("Buscar sector, calle o centro (Nominatim)…");
     buscador_->setMinimumWidth(0);
     buscador_->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
-    buscador_->setStyleSheet(
-        "QLineEdit { background-color: #FFFFFF; color: #1E293B; border: 1px solid #CBD5E1; "
-        "border-radius: 6px; padding: 4px 8px; }"
-        "QLineEdit:focus { border: 1px solid #0D9488; }");
     btnBuscar_ = new QPushButton("Buscar", this);
     btnBuscar_->setMinimumWidth(0);
     btnBuscar_->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
@@ -276,14 +288,17 @@ MapaSelectorWidget::MapaSelectorWidget(QWidget* parent) : QWidget(parent) {
     btnAlejar->setMinimumSize(44, 44);
     btnAcercar->setToolTip("Acercar");
     btnAlejar->setToolTip("Alejar");
+    btnAcercar->setObjectName("btnZoomMapa");
+    btnAlejar->setObjectName("btnZoomMapa");
     controlesZoom->addWidget(btnAcercar);
     controlesZoom->addWidget(btnAlejar);
     controlesZoom->addStretch(1);
     layoutMapa->addLayout(controlesZoom);
     layout->addWidget(marcoMapa, 1);
 
-    lblEstado_ = new QLabel("Mapa centrado en Mérida. Haga clic o arrastre para ajustar el pin.", this);
+    lblEstado_ = new QLabel(QString(), this);
     lblEstado_->setWordWrap(true);
+    lblEstado_->setVisible(false);
     layout->addWidget(lblEstado_);
 
     connect(canvas_, &MapaCanvas::coordenadasCambiadas,
@@ -334,16 +349,12 @@ void MapaSelectorWidget::publicarUbicacion(double latitud, double longitud) {
 void MapaSelectorWidget::onCoordenadasCanvas(double latitud, double longitud) {
     latitud_ = latitud;
     longitud_ = longitud;
-    lblEstado_->setText(QStringLiteral("Ubicación fijada: %1, %2")
-                            .arg(latitud_, 0, 'f', 6)
-                            .arg(longitud_, 0, 'f', 6));
     emit ubicacionSeleccionada(latitud_, longitud_);
 }
 
 void MapaSelectorWidget::buscarLugar() {
     const QString texto = buscador_->text().trimmed();
     if (texto.isEmpty()) {
-        lblEstado_->setText("Escriba un sector, calle o centro para buscar.");
         return;
     }
 
@@ -358,20 +369,17 @@ void MapaSelectorWidget::buscarLugar() {
     QNetworkRequest solicitud(url);
     solicitud.setRawHeader("User-Agent", "TriageProject/1.0");
     solicitud.setRawHeader("Accept", "application/json");
-    lblEstado_->setText("Buscando en Nominatim…");
     redBusqueda_.get(solicitud);
 }
 
 void MapaSelectorWidget::alTerminarBusqueda(QNetworkReply* reply) {
     reply->deleteLater();
     if (reply->error() != QNetworkReply::NoError) {
-        lblEstado_->setText("No se pudo buscar el lugar; ajuste el pin en el mapa.");
         return;
     }
 
     const QJsonArray resultados = QJsonDocument::fromJson(reply->readAll()).array();
     if (resultados.isEmpty()) {
-        lblEstado_->setText("Sin resultados en Venezuela; ajuste el pin en el mapa.");
         return;
     }
 
@@ -381,11 +389,9 @@ void MapaSelectorWidget::alTerminarBusqueda(QNetworkReply* reply) {
     const double latitud = primero.value(QStringLiteral("lat")).toString().toDouble(&latValida);
     const double longitud = primero.value(QStringLiteral("lon")).toString().toDouble(&lngValida);
     if (!latValida || !lngValida) {
-        lblEstado_->setText("Resultado de búsqueda inválido; ajuste el pin en el mapa.");
         return;
     }
 
     setUbicacion(latitud, longitud);
     canvas_->setZoom(15);
-    lblEstado_->setText(primero.value(QStringLiteral("display_name")).toString());
 }

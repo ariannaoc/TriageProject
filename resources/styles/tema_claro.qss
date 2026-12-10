@@ -166,6 +166,79 @@ QPushButton[selector="true"]:disabled {
     border-color: #E2E8F0;
 }
 
+/* FormularioPacienteWidget: aislar de reglas globales y asegurar fondos blancos */
+#FormularioPacienteWidget QLineEdit,
+#FormularioPacienteWidget QSpinBox {
+    background-color: #FFFFFF;
+    color: #0F172A;
+    border: 1.5px solid #CBD5E1;
+    border-radius: 10px;
+    padding: 8px 10px;
+    min-height: 44px;
+}
+
+#FormularioPacienteWidget QLineEdit:focus,
+#FormularioPacienteWidget QSpinBox:focus {
+    border: 2px solid #0D9488;
+    padding: 7px 9px;
+}
+
+#FormularioPacienteWidget QPushButton {
+    background-color: #FFFFFF;
+    color: #1E293B;
+    border: 1.5px solid #CBD5E1;
+    border-radius: 10px;
+    padding: 8px 14px;
+    min-height: 44px;
+    font-weight: 600;
+}
+
+#FormularioPacienteWidget QPushButton:hover {
+    background-color: #F0FDFA;
+    border-color: #0D9488;
+    color: #0F766E;
+}
+
+#FormularioPacienteWidget QPushButton:checked,
+#FormularioPacienteWidget QPushButton[selector="true"]:checked {
+    background-color: #CCFBF1;
+    border: 2px solid #0D9488;
+    color: #0F766E;
+    font-weight: 700;
+}
+
+#FormularioPacienteWidget QPushButton:disabled {
+    background-color: #F1F5F9;
+    color: #94A3B8;
+    border-color: #E2E8F0;
+}
+
+#FormularioPacienteWidget QPushButton[primario="true"],
+#FormularioPacienteWidget QPushButton#btnEvaluar {
+    background-color: #0D9488;
+    color: #FFFFFF;
+    border: none;
+    border-radius: 10px;
+    font-weight: 700;
+    min-height: 44px;
+}
+
+#FormularioPacienteWidget QPushButton[primario="true"]:hover,
+#FormularioPacienteWidget QPushButton#btnEvaluar:hover {
+    background-color: #0F766E;
+}
+
+#FormularioPacienteWidget QPushButton[primario="true"]:pressed,
+#FormularioPacienteWidget QPushButton#btnEvaluar:pressed {
+    background-color: #115E59;
+}
+
+#FormularioPacienteWidget QPushButton[primario="true"]:disabled,
+#FormularioPacienteWidget QPushButton#btnEvaluar:disabled {
+    background-color: #94A3B8;
+    color: #FFFFFF;
+}
+
 QPushButton#btnSalir {
     background: #FFFFFF;
     color: #B91C1C;
