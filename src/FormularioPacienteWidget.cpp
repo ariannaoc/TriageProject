@@ -20,6 +20,7 @@
 #include <QUrl>
 #include <QVBoxLayout>
 #include <algorithm>
+#include <utility>
 #include <QGraphicsOpacityEffect>
 #include <QLabel>
 #include <QColor>
@@ -34,6 +35,33 @@
 
 
 namespace {
+const QString kEstiloBotonBlancoFormulario =
+    "QPushButton, QPushButton[selector=\"true\"] {"
+    "    background-color: #FFFFFF;"
+    "    color: #1E293B;"
+    "    border: 1.5px solid #CBD5E1;"
+    "    border-radius: 10px;"
+    "    padding: 9px 18px;"
+    "    font-weight: 600;"
+    "}"
+    "QPushButton:hover, QPushButton[selector=\"true\"]:hover {"
+    "    background-color: #F0FDFA;"
+    "    border: 1.5px solid #14B8A6;"
+    "    color: #0F766E;"
+    "}"
+    "QPushButton:checked, QPushButton[selector=\"true\"]:checked,"
+    " QPushButton[selector=\"true\"]:checked:hover {"
+    "    background-color: #CCFBF1;"
+    "    border: 2px solid #0D9488;"
+    "    color: #0F766E;"
+    "    font-weight: 700;"
+    "}"
+    "QPushButton:disabled, QPushButton[selector=\"true\"]:disabled {"
+    "    background-color: #F1F5F9;"
+    "    color: #94A3B8;"
+    "    border: 1.5px solid #E2E8F0;"
+    "}";
+
 QJsonObject leerCatalogo(const QString& ruta) {
     QFile archivo(ruta);
     if (!archivo.open(QIODevice::ReadOnly)) {
@@ -172,46 +200,109 @@ void FormularioPacienteWidget::configurarUI() {
     lblTitulo->setWordWrap(true);
     layoutContenido->addWidget(lblTitulo);
 
-    auto* cajaAfectado = new QGroupBox("¿Quién ha tenido la emergencia?", this);
-    auto* chipsAfectado = new FlowLayout(cajaAfectado, 0, 8);
+    const auto crearSeccion = [this](const QString& titulo, const QString& objectName) {
+        auto* caja = new QFrame(this);
+        caja->setObjectName(objectName);
+        caja->setAttribute(Qt::WA_StyledBackground, true);
+        caja->setStyleSheet(
+            QString("QFrame#%1 { background-color: transparent; border: 1.5px solid #CBECE6; border-radius: 14px; }"
+                    "QFrame#%1 QLabel[tituloSeccion=\"true\"] { color: #0D9488; font-size: 14px; font-weight: 700; background: transparent; border: none; }")
+                .arg(objectName));
+        auto* layout = new QVBoxLayout(caja);
+        layout->setContentsMargins(18, 14, 18, 16);
+        layout->setSpacing(12);
+        auto* lbl = new QLabel(titulo, caja);
+        lbl->setWordWrap(true);
+        lbl->setProperty("tituloSeccion", true);
+        layout->addWidget(lbl);
+        return std::pair<QFrame*, QVBoxLayout*>(caja, layout);
+    };
+
+    auto [cajaAfectado, layoutAfectado] = crearSeccion("¿Quién ha tenido la emergencia?", "cajaAfectado");
+
+    auto* contenedorChipsAfectado = new QWidget(cajaAfectado);
+    contenedorChipsAfectado->setStyleSheet("background: transparent;");
+    auto* chipsAfectado = new FlowLayout(contenedorChipsAfectado, 0, 10);
+
     grupoAfectado = new QButtonGroup(this);
     grupoAfectado->setExclusive(true);
     const QStringList opcionesAfectado{"Yo", "Un familiar", "Un desconocido"};
     for (int i = 0; i < opcionesAfectado.size(); ++i) {
-        chipsAfectado->addWidget(
-            crearChip(opcionesAfectado.at(i), cajaAfectado, grupoAfectado, i + 1));
+        auto* btn = crearChip(opcionesAfectado.at(i), contenedorChipsAfectado, grupoAfectado, i + 1);
+        chipsAfectado->addWidget(btn);
     }
+    layoutAfectado->addWidget(contenedorChipsAfectado);
     layoutContenido->addWidget(cajaAfectado);
 
-    auto* cajaPersonales = new QGroupBox("Datos Personales", this);
-    auto* formPersonales = new QFormLayout(cajaPersonales);
+    auto [cajaPersonales, layoutPersonales] = crearSeccion("Datos Personales", "cajaPersonales");
+    auto* formPersonalesWidget = new QWidget(cajaPersonales);
+    formPersonalesWidget->setStyleSheet("background: transparent;");
+    auto* formPersonales = new QFormLayout(formPersonalesWidget);
+    formPersonales->setContentsMargins(0, 0, 0, 0);
     formPersonales->setSpacing(10);
-    spinEdad = new QSpinBox(this);
-    spinEdad->setRange(0, 120);
-    txtNombre = new QLineEdit(this);
-    txtApellido = new QLineEdit(this);
 
-    auto* contenedorSexo = new QWidget(cajaPersonales);
+    const QString estiloInputBlanco =
+        "QLineEdit, QSpinBox {"
+        "  background-color: #FFFFFF;"
+        "  color: #0F172A;"
+        "  border: 1.5px solid #CBD5E1;"
+        "  border-radius: 10px;"
+        "  padding: 8px 12px;"
+        "}"
+        "QLineEdit:focus, QSpinBox:focus {"
+        "  border: 1.5px solid #0D9488;"
+        "}";
+    const QString estiloEtiquetaCampo =
+        "QLabel { font-weight: 700; color: #1E293B; background: transparent; }";
+
+    spinEdad = new QSpinBox(formPersonalesWidget);
+    spinEdad->setRange(0, 120);
+    spinEdad->setAutoFillBackground(true);
+    spinEdad->setStyleSheet(
+        "QSpinBox { background-color: #FFFFFF; color: #0F172A; border: 1.5px solid #CBD5E1; border-radius: 10px; padding: 8px 12px; }"
+        "QSpinBox:focus { border: 1.5px solid #0D9488; }");
+
+    txtNombre = new QLineEdit(formPersonalesWidget);
+    txtNombre->setAutoFillBackground(true);
+    txtNombre->setStyleSheet(
+        "QLineEdit { background-color: #FFFFFF; color: #0F172A; border: 1.5px solid #CBD5E1; border-radius: 10px; padding: 8px 12px; }"
+        "QLineEdit:focus { border: 1.5px solid #0D9488; }");
+
+    txtApellido = new QLineEdit(formPersonalesWidget);
+    txtApellido->setAutoFillBackground(true);
+    txtApellido->setStyleSheet(
+        "QLineEdit { background-color: #FFFFFF; color: #0F172A; border: 1.5px solid #CBD5E1; border-radius: 10px; padding: 8px 12px; }"
+        "QLineEdit:focus { border: 1.5px solid #0D9488; }");
+
+    auto* contenedorSexo = new QWidget(formPersonalesWidget);
+    contenedorSexo->setStyleSheet("background: transparent;");
     auto* chipsSexo = new FlowLayout(contenedorSexo, 0, 8);
     grupoSexo = new QButtonGroup(this);
     grupoSexo->setExclusive(true);
     chipsSexo->addWidget(crearChip("Femenino", contenedorSexo, grupoSexo, 1));
     chipsSexo->addWidget(crearChip("Masculino", contenedorSexo, grupoSexo, 2));
 
-    formPersonales->addRow("Sexo:", contenedorSexo);
-    formPersonales->addRow("Edad:", spinEdad);
-    formPersonales->addRow("Nombre:", txtNombre);
-    formPersonales->addRow("Apellido:", txtApellido);
+    auto* lblSexo = new QLabel("Sexo:", formPersonalesWidget);
+    auto* lblEdad = new QLabel("Edad:", formPersonalesWidget);
+    auto* lblNombre = new QLabel("Nombre:", formPersonalesWidget);
+    auto* lblApellido = new QLabel("Apellido:", formPersonalesWidget);
+    for (QLabel* etiqueta : {lblSexo, lblEdad, lblNombre, lblApellido}) {
+        etiqueta->setStyleSheet("font-weight: 700; color: #1E293B; background: transparent;");
+    }
+
+    formPersonales->addRow(lblSexo, contenedorSexo);
+    formPersonales->addRow(lblEdad, spinEdad);
+    formPersonales->addRow(lblNombre, txtNombre);
+    formPersonales->addRow(lblApellido, txtApellido);
+    layoutPersonales->addWidget(formPersonalesWidget);
     layoutContenido->addWidget(cajaPersonales);
 
-    auto* cajaUbicacion = new QGroupBox("Ubicación de la emergencia", this);
-    auto* layoutUbicacion = new QVBoxLayout(cajaUbicacion);
-    layoutUbicacion->setSpacing(10);
+    auto [cajaUbicacion, layoutUbicacion] = crearSeccion("Ubicación de la emergencia", "cajaUbicacion");
 
-    txtUbicacion = new QLineEdit(this);
+    txtUbicacion = new QLineEdit(cajaUbicacion);
     txtUbicacion->setVisible(false);
 
-    btnUbicacion = new QPushButton("Detectar mi ubicación actual", this);
+    btnUbicacion = new QPushButton("Detectar mi ubicación actual", cajaUbicacion);
     btnUbicacion->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
     layoutUbicacion->addWidget(btnUbicacion);
 
@@ -219,20 +310,22 @@ void FormularioPacienteWidget::configurarUI() {
     mapaSelector->setMinimumHeight(300);
     layoutUbicacion->addWidget(mapaSelector, 1);
 
-    lblCoordenadas = new QLabel(QString(), this);
+    lblCoordenadas = new QLabel(QString(), cajaUbicacion);
     lblCoordenadas->setVisible(false);
-    lblUbicacionEstado = new QLabel(QString(), this);
+    lblUbicacionEstado = new QLabel(QString(), cajaUbicacion);
     lblUbicacionEstado->setVisible(false);
     layoutContenido->addWidget(cajaUbicacion);
 
-    auto* cajaRiesgos = new QGroupBox("Paso 1 - Factores de Riesgo", this);
-    auto* chipsRiesgos = new FlowLayout(cajaRiesgos, 0, 8);
+    auto [cajaRiesgos, layoutRiesgos] = crearSeccion("Paso 1 - Factores de Riesgo", "cajaRiesgos");
+    auto* contenedorRiesgos = new QWidget(cajaRiesgos);
+    contenedorRiesgos->setStyleSheet("background: transparent;");
+    auto* chipsRiesgos = new FlowLayout(contenedorRiesgos, 0, 8);
     const QJsonObject riesgosDoc = leerCatalogo(":/resources/data/risk_factors.json");
     for (const QJsonValue& entrada : riesgosDoc.value("risk_factors").toArray()) {
         const QJsonObject factor = entrada.toObject();
         const QString id = factor.value("id").toString();
         const QString etiqueta = factor.value("name").toString();
-        auto* chip = crearChip(etiqueta, cajaRiesgos);
+        auto* chip = crearChip(etiqueta, contenedorRiesgos);
         chip->setToolTip(factor.value("description").toString());
         const QJsonObject restricciones = factor.value("constraints").toObject();
         chip->setProperty("sexoRequerido", restricciones.value("sex").toString());
@@ -241,14 +334,14 @@ void FormularioPacienteWidget::configurarUI() {
         checkFactores[id] = chip;
         chipsRiesgos->addWidget(chip);
     }
+    layoutRiesgos->addWidget(contenedorRiesgos);
     layoutContenido->addWidget(cajaRiesgos);
 
-    auto* cajaClinico = new QGroupBox("Paso 2 - Área y Síntomas", this);
-    auto* layoutClinico = new QVBoxLayout(cajaClinico);
-    layoutClinico->setSpacing(10);
+    auto [cajaClinico, layoutClinico] = crearSeccion("Paso 2 - Área y Síntomas", "cajaClinico");
 
     widgetCategorias = new QWidget(cajaClinico);
     widgetCategorias->setObjectName("contenedorCategorias");
+    widgetCategorias->setStyleSheet("background: transparent;");
     layoutCategorias = new FlowLayout(widgetCategorias, 0, 8);
     grupoCategoria = new QButtonGroup(this);
     grupoCategoria->setExclusive(true);
@@ -259,6 +352,7 @@ void FormularioPacienteWidget::configurarUI() {
     layoutClinico->addWidget(widgetCategorias);
 
     widgetPanelSintomas = new QWidget(cajaClinico);
+    widgetPanelSintomas->setStyleSheet("background: transparent;");
     auto* layoutPanelSintomas = new QVBoxLayout(widgetPanelSintomas);
     layoutPanelSintomas->setContentsMargins(0, 0, 0, 0);
     layoutPanelSintomas->setSpacing(10);
@@ -409,6 +503,8 @@ QPushButton* FormularioPacienteWidget::crearChip(const QString& texto, QWidget* 
     boton->setCheckable(true);
     boton->setCursor(Qt::PointingHandCursor);
     boton->setMinimumWidth(0);
+    boton->setAutoFillBackground(true);
+    boton->setStyleSheet(kEstiloBotonBlancoFormulario);
     if (grupo != nullptr) {
         grupo->addButton(boton, id);
     }
@@ -1195,55 +1291,47 @@ void FormularioPacienteWidget::aplicarEstilos() {
         "#FormularioPacienteWidget QLabel { background: transparent; color: #1E293B; }"
         "#FormularioPacienteWidget QLabel#tituloFormulario {"
         "  color: #0D9488; font-size: 26px; font-weight: 700; background: transparent; }"
-        "#FormularioPacienteWidget QGroupBox {"
-        "  background-color: rgba(255,255,255,0.55);"
-        "  border: 1.5px solid #CBECE6;"
-        "  border-radius: 14px;"
-        "  margin-top: 16px;"
-        "  padding: 16px 14px 12px 14px;"
-        "  font-weight: 700;"
-        "  color: #0D9488;"
-        "}"
-        "#FormularioPacienteWidget QGroupBox::title {"
-        "  subcontrol-origin: margin; subcontrol-position: top left;"
-        "  left: 14px; padding: 2px 8px;"
-        "  color: #0D9488; background: #ECFAF7; border-radius: 4px;"
-        "}"
+        "#FormularioPacienteWidget QFrame#cajaAfectado, #FormularioPacienteWidget QFrame#cajaPersonales,"
+        "#FormularioPacienteWidget QFrame#cajaUbicacion, #FormularioPacienteWidget QFrame#cajaRiesgos,"
+        "#FormularioPacienteWidget QFrame#cajaClinico {"
+        "  background-color: transparent; border: 1.5px solid #CBECE6; border-radius: 14px; }"
+        "#FormularioPacienteWidget QLabel[tituloSeccion=\"true\"] {"
+        "  color: #0D9488; font-size: 14px; font-weight: 700; background: transparent; border: none; }"
         "#FormularioPacienteWidget QLineEdit, #FormularioPacienteWidget QSpinBox {"
-        "  background-color: #FFFFFF; color: #1E293B;"
+        "  background-color: #FFFFFF; color: #0F172A;"
         "  border: 1.5px solid #CBD5E1; border-radius: 10px;"
         "  padding: 8px 10px; min-height: 44px;"
         "}"
         "#FormularioPacienteWidget QLineEdit:focus, #FormularioPacienteWidget QSpinBox:focus {"
         "  border: 2px solid #0D9488; padding: 7px 9px;"
         "}"
-        "#FormularioPacienteWidget QPushButton {"
+        "#FormularioPacienteWidget QPushButton, #FormularioPacienteWidget QPushButton[selector=\"true\"] {"
         "  background-color: #FFFFFF; color: #1E293B;"
         "  border: 1.5px solid #CBD5E1; border-radius: 10px;"
         "  padding: 8px 14px; min-height: 44px; font-weight: 600;"
         "}"
-        "#FormularioPacienteWidget QPushButton:hover {"
-        "  background-color: #F0FDFA; border-color: #0D9488; color: #0F766E;"
+        "#FormularioPacienteWidget QPushButton:hover, #FormularioPacienteWidget QPushButton[selector=\"true\"]:hover {"
+        "  background-color: #F0FDFA; border: 1.5px solid #14B8A6; color: #0F766E;"
         "}"
-        "#FormularioPacienteWidget QPushButton:pressed { background-color: #CCFBF1; }"
-        "#FormularioPacienteWidget QPushButton:checked {"
+        "#FormularioPacienteWidget QPushButton:checked, #FormularioPacienteWidget QPushButton[selector=\"true\"]:checked,"
+        "#FormularioPacienteWidget QPushButton[selector=\"true\"]:checked:hover {"
         "  background-color: #CCFBF1; border: 2px solid #0D9488; color: #0F766E; font-weight: 700;"
         "}"
-        "#FormularioPacienteWidget QPushButton:disabled {"
-        "  background-color: #F1F5F9; color: #94A3B8; border-color: #E2E8F0;"
+        "#FormularioPacienteWidget QPushButton:disabled, #FormularioPacienteWidget QPushButton[selector=\"true\"]:disabled {"
+        "  background-color: #F1F5F9; color: #94A3B8; border: 1.5px solid #E2E8F0;"
         "}"
-        "#FormularioPacienteWidget QPushButton#btnCambiarCategoria {"
-        "  background-color: #FFFFFF; color: #0F766E;"
-        "  border: 1.5px solid #0D9488; border-radius: 10px;"
-        "  padding: 8px 14px; min-height: 40px; font-weight: 600;"
-        "}"
-        "#FormularioPacienteWidget QPushButton#btnCambiarCategoria:hover { background-color: #F0FDFA; }"
-        "#FormularioPacienteWidget QPushButton[primario=\"true\"] {"
+        "#FormularioPacienteWidget QPushButton#btnEvaluar, #FormularioPacienteWidget QPushButton[primario=\"true\"] {"
         "  background-color: #0D9488; color: #FFFFFF; border: none; font-weight: 700;"
         "}"
-        "#FormularioPacienteWidget QPushButton[primario=\"true\"]:hover { background-color: #0F766E; }"
-        "#FormularioPacienteWidget QPushButton[primario=\"true\"]:pressed { background-color: #115E59; }"
-        "#FormularioPacienteWidget QPushButton[primario=\"true\"]:disabled { background-color: #94A3B8; color: #FFFFFF; }"
+        "#FormularioPacienteWidget QPushButton#btnEvaluar:hover, #FormularioPacienteWidget QPushButton[primario=\"true\"]:hover {"
+        "  background-color: #0F766E; border: none; color: #FFFFFF;"
+        "}"
+        "#FormularioPacienteWidget QPushButton#btnEvaluar:pressed, #FormularioPacienteWidget QPushButton[primario=\"true\"]:pressed {"
+        "  background-color: #115E59; border: none; color: #FFFFFF;"
+        "}"
+        "#FormularioPacienteWidget QPushButton#btnEvaluar:disabled, #FormularioPacienteWidget QPushButton[primario=\"true\"]:disabled {"
+        "  background-color: #94A3B8; color: #FFFFFF; border: none;"
+        "}"
         "#FormularioPacienteWidget QScrollArea { background: transparent; border: none; }"
         "#FormularioPacienteWidget QWidget#contenidoFormulario, #FormularioPacienteWidget QWidget#contenedorScrollPaciente { background: transparent; }"
         "#FormularioPacienteWidget QWidget#contenedorCategorias, #FormularioPacienteWidget QWidget#contenedorSintomas { background: transparent; }"
@@ -1266,26 +1354,30 @@ void FormularioPacienteWidget::aplicarEstilos() {
         }
     }
 
-    if (btnUbicacion != nullptr) {
-        btnUbicacion->setStyleSheet(
-            "QPushButton { background-color: #FFFFFF; color: #0F766E; border: 1.5px solid #0D9488;"
-            " border-radius: 10px; padding: 10px 14px; min-height: 44px; font-weight: 700; }"
-            "QPushButton:hover { background-color: #F0FDFA; }"
-            "QPushButton:pressed { background-color: #CCFBF1; }");
-    }
-    if (btnEvaluar != nullptr) {
-        btnEvaluar->setAutoFillBackground(true);
-        btnEvaluar->setStyleSheet(
-            "QPushButton#btnEvaluar {"
-            " background-color: #0D9488; color: #FFFFFF; border: none;"
-            " border-radius: 10px; min-height: 44px; padding: 10px 18px; font-weight: 700; }"
-            "QPushButton#btnEvaluar:hover { background-color: #0F766E; }"
-            "QPushButton#btnEvaluar:pressed { background-color: #115E59; }"
-            "QPushButton#btnEvaluar:disabled { background-color: #94A3B8; color: #FFFFFF; }");
-    }
+    const QString estiloBotonBlanco =
+        "QPushButton, QPushButton[selector=\"true\"] {"
+        "  background-color: #FFFFFF; color: #1E293B; border: 1.5px solid #CBD5E1; border-radius: 10px;"
+        "  padding: 8px 14px; min-height: 44px; font-weight: 600; }"
+        "QPushButton:hover, QPushButton[selector=\"true\"]:hover {"
+        "  background-color: #F0FDFA; border: 1.5px solid #14B8A6; color: #0F766E; }"
+        "QPushButton:checked, QPushButton[selector=\"true\"]:checked, QPushButton[selector=\"true\"]:checked:hover {"
+        "  background-color: #CCFBF1; border: 2px solid #0D9488; color: #0F766E; font-weight: 700; }"
+        "QPushButton:disabled, QPushButton[selector=\"true\"]:disabled {"
+        "  background-color: #F1F5F9; color: #94A3B8; border: 1.5px solid #E2E8F0; }";
 
     for (auto* boton : findChildren<QPushButton*>()) {
         boton->setCursor(Qt::PointingHandCursor);
         boton->setAutoFillBackground(true);
+        if (boton == btnEvaluar) {
+            boton->setStyleSheet(
+                "QPushButton#btnEvaluar {"
+                "  background-color: #0D9488; color: #FFFFFF; border: none;"
+                "  border-radius: 10px; min-height: 44px; padding: 10px 18px; font-weight: 700; }"
+                "QPushButton#btnEvaluar:hover { background-color: #0F766E; border: none; color: #FFFFFF; }"
+                "QPushButton#btnEvaluar:pressed { background-color: #115E59; border: none; color: #FFFFFF; }"
+                "QPushButton#btnEvaluar:disabled { background-color: #94A3B8; color: #FFFFFF; border: none; }");
+        } else {
+            boton->setStyleSheet(estiloBotonBlanco);
+        }
     }
 }
