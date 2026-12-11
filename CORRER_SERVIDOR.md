@@ -63,7 +63,29 @@ El servidor queda atendiendo en el puerto `8081`. Para detenerlo usa
 Se puede ejecutar desde cualquier carpeta porque el binario busca la raíz del
 proyecto a partir de su propia ubicación.
 
-## 4. Verificar que responde
+## 4. Modo debug
+
+Para observar las peticiones HTTP durante el desarrollo:
+
+```bash
+./build/triage_api --debug
+```
+
+También se aceptan `--debbug` y `-d`.
+
+Cuando está activo, el servidor imprime cada petición y su respuesta:
+
+```text
+[2026-12-11 12:34:56] --> GET /api/health desde 127.0.0.1
+[2026-12-11 12:34:56] <-- GET /api/health 200 (49 bytes)
+```
+
+No se registra el body de las peticiones para no exponer contraseñas ni
+cédulas. Sin `--debug`, el servidor no imprime cada petición.
+
+`--help` muestra el uso del comando.
+
+## 5. Verificar que responde
 
 Con el servidor corriendo, en otra terminal:
 
@@ -96,12 +118,19 @@ Usuarios de prueba creados por `scripts/seed.sql`:
 - `iahula_admin` / `admin123`
 - `sorjuana_admin` / `123456`
 
-## 5. Base de datos y datos iniciales
+## 6. Base de datos y datos iniciales
 
-Por defecto:
+Al arrancar, el servidor imprime la ruta exacta que está usando:
 
-- Base de datos: `data/triage.db`
-- Pacientes temporales: `data/temp_patients.json`
+```text
+Base de datos Triage: /ruta/al/proyecto/data/triage.db
+Pacientes temporales: /ruta/al/proyecto/data/temp_patients.json
+```
+
+El servidor busca una carpeta `data/` desde la ubicación del ejecutable hacia
+arriba. Por eso puede usar `data/triage.db` en la raíz del proyecto o
+`build/data/triage.db` si esa carpeta existe. Usa la ruta que aparece en el
+mensaje de arranque.
 
 Al arrancar, el servidor:
 
@@ -123,23 +152,28 @@ Lo mismo aplica para `seed.sql`.
 
 ### Reiniciar la base de datos
 
-Detén el servidor con `Ctrl+C` y elimina la base:
+Detén el servidor con `Ctrl+C` y elimina la base usando la ruta que mostró al
+arrancar. Puede ser `data/triage.db` o `build/data/triage.db`:
 
 ```bash
-rm data/triage.db
+rm "<ruta-de-la-base-de-datos>"
 ./build/triage_api
 ```
 
 Al volver a arrancar se recrea el esquema y se cargan los datos de prueba.
 
-El archivo `data/temp_patients.json` es seguido por Git. Si los POST y las
-admisiones lo modifican y quieres restaurarlo:
+El archivo `temp_patients.json` está en la misma carpeta que la base de datos.
+Si usas la copia de la raíz del proyecto (`data/temp_patients.json`) y quieres
+restaurarla:
 
 ```bash
 git checkout -- data/temp_patients.json
 ```
 
-## 6. Variables de entorno
+Si usas `build/data/temp_patients.json`, esa carpeta es generada y no está
+versionada; puedes borrarla o dejarla, el servidor la recrea cuando haga falta.
+
+## 7. Variables de entorno
 
 `TRIAGE_DATA_DIR` cambia el directorio de datos:
 
@@ -156,7 +190,7 @@ TRIAGE_DB_PATH=/tmp/triage.db ./build/triage_api
 Cuando se usa `TRIAGE_DB_PATH`, el archivo `temp_patients.json` se guarda en
 la misma carpeta que la base de datos.
 
-## 7. Acceso desde la APK en la red local
+## 8. Acceso desde la APK en la red local
 
 El servidor escucha en `0.0.0.0:8081`, así que acepta conexiones de otros
 equipos de la red local.
@@ -201,7 +235,7 @@ cmake -S . -B build_android \
   -DTRIAGE_API_URL=http://10.0.2.2:8081
 ```
 
-## 8. Endpoints principales
+## 9. Endpoints principales
 
 | Método | Ruta | Descripción |
 |---|---|---|
@@ -218,7 +252,7 @@ cmake -S . -B build_android \
 
 El servidor habilita CORS para clientes de escritorio y Android.
 
-## 9. Solución de problemas
+## 10. Solución de problemas
 
 ### El puerto 8081 está ocupado
 
@@ -272,12 +306,15 @@ Revisa en este orden:
 5. `http://IP:8081/api/health` responde desde el navegador del teléfono.
 6. La APK se recompiló después de cambiar la IP.
 
+Para confirmar si las peticiones del teléfono llegan al servidor, ejecútalo
+con `--debug` y observa la consola.
+
 ### `data/triage.db` está en 0 bytes
 
 Es normal antes del primer arranque. El servidor crea el esquema y los datos
 la primera vez que se ejecuta.
 
-## 10. Notas de seguridad
+## 11. Notas de seguridad
 
 - El servidor usa HTTP sin TLS y no tiene autenticación de API por token.
 - Está pensado para una red local de desarrollo o demostración.

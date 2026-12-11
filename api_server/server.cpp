@@ -6,6 +6,8 @@
 #include <mutex>
 #include <string>
 #include <filesystem>
+#include <chrono>
+#include <ctime>
 #include <cstdlib>
 #include <sqlite3.h>
 #include <openssl/sha.h>
@@ -21,8 +23,24 @@ std::string TEMP_JSON_PATH;
 
 std::mutex json_mutex;
 std::mutex db_mutex;
+std::mutex log_mutex;
 
 namespace {
+
+std::string marcaTiempo() {
+    const auto ahora = std::chrono::system_clock::now();
+    const std::time_t tiempo = std::chrono::system_clock::to_time_t(ahora);
+    std::tm tm{};
+    localtime_r(&tiempo, &tm);
+    std::ostringstream salida;
+    salida << std::put_time(&tm, "%Y-%m-%d %H:%M:%S");
+    return salida.str();
+}
+
+void logDebug(const std::string& mensaje) {
+    std::lock_guard<std::mutex> lock(log_mutex);
+    std::cout << '[' << marcaTiempo() << "] " << mensaje << std::endl;
+}
 
 std::string variableEntorno(const char* nombre) {
     const char* valor = std::getenv(nombre);
@@ -214,6 +232,23 @@ void writeTempPatients(const json &j)
 
 int main(int argc, char* argv[])
 {
+    bool modoDebug = false;
+    for (int i = 1; i < argc; ++i) {
+        const std::string argumento = argv[i];
+        if (argumento == "--debug" || argumento == "--debbug" || argumento == "-d") {
+            modoDebug = true;
+        } else if (argumento == "--help" || argumento == "-h") {
+            std::cout << "Uso: " << (argc > 0 ? argv[0] : "triage_api")
+                      << " [--debug]\n";
+            return 0;
+        } else {
+            std::cerr << "Argumento no reconocido: " << argumento << "\n";
+            std::cerr << "Uso: " << (argc > 0 ? argv[0] : "triage_api")
+                      << " [--debug]\n";
+            return 1;
+        }
+    }
+
     const fs::path raiz = raizProyecto(directorioEjecutable(argc > 0 ? argv[0] : ""));
     fs::path directorioDatos = raiz / "data";
     const std::string dbEntorno = variableEntorno("TRIAGE_DB_PATH");
@@ -236,7 +271,26 @@ int main(int argc, char* argv[])
     }
     std::cout << "Pacientes temporales: " << TEMP_JSON_PATH << std::endl;
 
+    if (modoDebug) {
+        std::cout << "Modo debug activado: se registrarán las peticiones HTTP." << std::endl;
+    }
+
     httplib::Server svr;
+
+    if (modoDebug) {
+        svr.set_pre_routing_handler([](const httplib::Request& req, httplib::Response&) {
+            const std::string ruta = req.target.empty() ? req.path : req.target;
+            logDebug("--> " + req.method + " " + ruta + " desde " + req.remote_addr);
+            return httplib::Server::HandlerResponse::Unhandled;
+        });
+        svr.set_logger([](const httplib::Request& req, const httplib::Response& res) {
+            const std::string ruta = req.target.empty() ? req.path : req.target;
+            std::ostringstream salida;
+            salida << "<-- " << req.method << ' ' << ruta << ' ' << res.status
+                   << " (" << res.body.size() << " bytes)";
+            logDebug(salida.str());
+        });
+    }
 
     // Habilitar CORS para cualquier cliente (Escritorio / Android)
     svr.set_default_headers({{"Access-Control-Allow-Origin", "*"},
