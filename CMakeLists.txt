@@ -74,6 +74,10 @@ target_link_libraries(TriageProject PRIVATE
     Qt6::Network
 )
 
+set(TRIAGE_API_URL "http://127.0.0.1:8081" CACHE STRING "URL base del API")
+target_compile_definitions(TriageProject PRIVATE
+    "TRIAGE_API_URL_DEFAULT=\"${TRIAGE_API_URL}\"")
+
 if(ANDROID)
     set_target_properties(TriageProject PROPERTIES
         QT_ANDROID_APP_NAME "TriageMe"

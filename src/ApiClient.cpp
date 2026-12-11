@@ -11,9 +11,14 @@ namespace {
 constexpr int kTimeoutMs = 8000;
 }
 
+#ifndef TRIAGE_API_URL_DEFAULT
+#define TRIAGE_API_URL_DEFAULT "http://127.0.0.1:8081"
+#endif
+
 ApiClient::ApiClient(QObject* parent)
     : QObject(parent),
-      baseUrl(qEnvironmentVariable("TRIAGE_API_URL", QString("http://127.0.0.1:8081"))) {
+      baseUrl(qEnvironmentVariable("TRIAGE_API_URL",
+                                   QString::fromLatin1(TRIAGE_API_URL_DEFAULT))) {
     if (baseUrl.endsWith('/')) {
         baseUrl.chop(1);
     }
