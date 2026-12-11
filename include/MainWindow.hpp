@@ -3,6 +3,7 @@
 #include <QResizeEvent>
 #include <QStackedWidget>
 #include <QLabel>
+#include <QLineEdit>
 #include <QVector>
 #include <QJsonObject>
 #include "ModelosCentro.hpp"
@@ -11,6 +12,7 @@
 #include "FormularioPacienteWidget.hpp"
 
 class ApiClient;
+class DialogoIngresoQr;
 class QButtonGroup;
 class QHBoxLayout;
 class QTableWidget;
@@ -102,6 +104,8 @@ private:
     void darAltaFila(int fila);
 
 private slots:
+    void mostrarQrPaciente(int fila);
+    void abrirDialogoQr();
     void onLoginOk(const SesionCentro& sesion);
     void onCentrosCargados(const QVector<CentroInfo>& centros);
     void onPendientesCargados(int centerId, const QVector<PacienteTemp>& pacientes);

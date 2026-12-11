@@ -1,4 +1,5 @@
 #include <QApplication>
+#include <QLoggingCategory>
 #include <QFile>
 #include <QTimer>
 #include "MainWindow.hpp"
@@ -43,6 +44,9 @@ void ocultarBarrasDelSistema() {
 #endif
 
 int main(int argc, char *argv[]) {
+    QLoggingCategory::setFilterRules("qt.multimedia.video.frameconverter=false");
+    QLoggingCategory::setFilterRules("qt.gui.imageio.jpeg=false");
+    
     QApplication app(argc, argv);
 
     QFile tema(":/resources/styles/tema_claro.qss");

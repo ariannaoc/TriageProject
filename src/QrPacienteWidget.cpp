@@ -18,17 +18,32 @@ void QrPacienteWidget::setDatosPaciente(const QString& nombre, const QString& ap
                                          const QString& area, const QString& sintomas,
                                          int nivelTriaje)
 {
-    QString datosBase = QString("%1|%2|%3|%4|%5|%6|%7")
-        .arg(nombre, apellido)
-        .arg(edad)
-        .arg(factoresRiesgo, area, sintomas)
-        .arg(nivelTriaje);
+    // Generamos un texto formateado con saltos de línea para que sea legible
+    // al escanearlo con la cámara de cualquier teléfono inteligente.
+    QString nivelRom = "V";
+    if (nivelTriaje == 1) nivelRom = "I";
+    else if (nivelTriaje == 2) nivelRom = "II";
+    else if (nivelTriaje == 3) nivelRom = "III";
+    else if (nivelTriaje == 4) nivelRom = "IV";
 
-    QString timestamp = QString::number(QDateTime::currentMSecsSinceEpoch());
-    QString raw = datosBase + "|" + timestamp;
-
-    QByteArray hash = QCryptographicHash::hash(raw.toUtf8(), QCryptographicHash::Sha256);
-    m_payload = "TRIAJE:" + hash.toHex();
+    m_payload = QString(
+        "🚑 PACIENTE TRIAGEME 🚑\n"
+        "------------------------\n"
+        "👤 Nombre: %1\n"
+        "👤 Apellido: %2\n"
+        "🎂 Edad: %3 años\n"
+        "⚠️ Nivel: %4\n"
+        "📍 Área: %5\n"
+        "🩺 Síntomas: %6\n"
+        "❤️ Factores: %7"
+    ).arg(
+        nombre.trimmed().isEmpty() ? "N/A" : nombre.trimmed(),
+        apellido.trimmed().isEmpty() ? "N/A" : apellido.trimmed()
+    ).arg(edad).arg(nivelRom).arg(
+        area.trimmed().isEmpty() ? "General" : area.trimmed(),
+        sintomas.trimmed().isEmpty() ? "Ninguno" : sintomas.trimmed(),
+        factoresRiesgo.trimmed().isEmpty() ? "Ninguno" : factoresRiesgo.trimmed()
+    );
 
     generarQr();
     update();

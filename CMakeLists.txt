@@ -11,8 +11,10 @@ set(CMAKE_AUTORCC ON)
 set(CMAKE_AUTOUIC ON)
 
 # Buscar librerias
+find_package(PkgConfig REQUIRED)
+pkg_check_modules(ZBAR REQUIRED IMPORTED_TARGET zbar)
 find_package(Designar REQUIRED)
-find_package(Qt6 REQUIRED COMPONENTS Widgets Sql Network)
+find_package(Qt6 REQUIRED COMPONENTS Widgets Sql Multimedia Network)
 find_package(Qt6 QUIET COMPONENTS Positioning)
 if(NOT ANDROID)
     find_package(SQLite3 REQUIRED)
@@ -36,6 +38,8 @@ set(TRIAJE_MOTORES
 qt_add_executable(TriageProject
     src/main.cpp
     src/MainWindow.cpp
+    src/QrScannerWidget.cpp
+    src/DialogoIngresoQr.cpp
     src/QrPacienteWidget.cpp
     src/WidgetQr.cpp
     src/LoginWidget.cpp
@@ -53,6 +57,8 @@ qt_add_executable(TriageProject
     src/PanelKpi3Widget.cpp
     src/PanelKpi7Widget.cpp
     include/MainWindow.hpp
+    include/QrScannerWidget.hpp
+    include/DialogoIngresoQr.hpp
     include/QrPacienteWidget.hpp
     include/WidgetQr.hpp
     include/LoginWidget.hpp
@@ -72,10 +78,12 @@ qt_add_executable(TriageProject
 )
 
 target_link_libraries(TriageProject PRIVATE
+    PkgConfig::ZBAR
     qrencode
     Designar::Designar
     Qt6::Widgets
     Qt6::Sql
+    Qt6::Multimedia
     Qt6::Network
 )
 
