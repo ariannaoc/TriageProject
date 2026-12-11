@@ -1,33 +1,114 @@
 #pragma once
 #include <QMainWindow>
+#include <QResizeEvent>
 #include <QStackedWidget>
 #include <QLabel>
+#include <QVector>
+#include <QJsonObject>
 #include "ModelosCentro.hpp"
+#include "ModelosApi.hpp"
 #include "LoginWidget.hpp"
+#include "FormularioPacienteWidget.hpp"
+
+class ApiClient;
+class QButtonGroup;
+class QHBoxLayout;
+class QTableWidget;
+class QPushButton;
+class QScrollArea;
+class QVBoxLayout;
+class BarraOcupacionWidget;
 
 class MainWindow : public QMainWindow {
     Q_OBJECT
 
+    struct FilaPaciente {
+        bool ingresado = false;
+        int id = 0;
+    };
+
+protected:
+    void resizeEvent(QResizeEvent* event) override;
+    bool eventFilter(QObject* watched, QEvent* event) override;
+
 private:
+    ApiClient* api;
     QStackedWidget* pilaVistas;
+    QVector<QWidget*> historialNavegacion;
 
     // Vistas del sistema
     QWidget* vistaMain;
-    QWidget* vistaModuloPaciente;
+    FormularioPacienteWidget* vistaModuloPaciente;
     LoginWidget* vistaLoginCentro;
     QWidget* vistaDashboardCentro;
+    QScrollArea* scrollLogin = nullptr;
+    QScrollArea* scrollDashboard;
+    QVBoxLayout* layoutDashboard = nullptr;
+    QHBoxLayout* layCabecera = nullptr;
+    QHBoxLayout* cabeceraTabla = nullptr;
 
-    // Etiquetas dinámicas del Dashboard para mostrar el centro autenticado
+    // Cabecera del dashboard
     QLabel* lblTituloDashboard;
     QLabel* lblDetalleCentroDashboard;
+    QLabel* lblEstadoDashboard;
+    QLabel* badgeCategoria;
+    QLabel* badgeNivelMax;
+    QLabel* badgeCamas;
+    BarraOcupacionWidget* barraOcupacion;
+    QPushButton* btnActualizarPendientes;
+    QPushButton* btnVerTodosKpis;
+
+    // Tarjetas de resumen
+    QLabel* lblKpiPendientes;
+    QLabel* lblKpiIngresados;
+    QLabel* lblKpiCamas;
+    QLabel* lblKpiUrgencia;
+
+    // Gestión de pacientes
+    QTableWidget* tablaPendientes;
+    QButtonGroup* grupoFiltro = nullptr;
+    static constexpr int columnaAcciones = 8;
+    QVector<FilaPaciente> filasPacientes;
+    QVector<PacienteTemp> pendientesActuales;
+    QVector<PacienteIngresado> admitidosActuales;
+    int capacidadDisponibleActual = 0;
+    bool pendientesRecibidos = false;
+    bool admitidosRecibidos = false;
 
     // Árbol AVL de DeSiGNAR con las credenciales de los centros de salud de Mérida
     AVLTree<CredencialCentro> arbolCentros;
+    QVector<CentroInfo> centrosDisponibles;
+    SesionCentro sesionActual;
+    int centerIdActual;
+    bool operacionDashboardEnCurso;
 
     void precargarCentrosMerida();
     void configurarVistaMain();
     void configurarVistaPacientePlaceholder();
     void configurarVistaDashboardPlaceholder();
+    void configurarScrollTactil(QScrollArea* area);
+    void navegarA(QWidget* destino);
+    void volverAInicio();
+    void volverAtras();
+    void refrescarPendientes();
+    void setDashboardLoading(bool cargando);
+    void actualizarCapacidad(int capacidad);
+    void reconstruirTablaPacientes();
+    void aplicarFiltroTabla();
+    void actualizarKpis();
+    void actualizarBarraOcupacion();
+    void mostrarDialogoKpis();
+    void ingresarFila(int fila);
+    void darAltaFila(int fila);
+
+private slots:
+    void onLoginOk(const SesionCentro& sesion);
+    void onCentrosCargados(const QVector<CentroInfo>& centros);
+    void onPendientesCargados(int centerId, const QVector<PacienteTemp>& pacientes);
+    void onAdmitidosCargados(int centerId, const QVector<PacienteIngresado>& pacientes);
+    void onOperationOk(const QString& message);
+    void onRequestFailed(const QString& operation, const QString& message);
+    void enviarPaciente(const QJsonObject& datos);
 
 public:
     explicit MainWindow(QWidget* parent = nullptr);
