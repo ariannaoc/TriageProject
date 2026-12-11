@@ -1,4 +1,8 @@
+#include "DialogoIngresoQr.hpp"
+#include "QrPacienteWidget.hpp"
 #include "MainWindow.hpp"
+#include "DialogoIngresoQr.hpp"
+#include "QrPacienteWidget.hpp"
 #include "ApiClient.hpp"
 #include "VistaMain.hpp"
 #include "BarraOcupacionWidget.hpp"
@@ -361,6 +365,8 @@ void MainWindow::configurarVistaDashboardPlaceholder() {
     auto* accionesRapidas = new FlowLayout();
     accionesRapidas->setSpacing(8);
     btnActualizarPendientes = new QPushButton("Actualizar lista", cabecera);
+    QPushButton* btnEscanearQr = new QPushButton("📷 Escanear QR", this);
+    connect(btnEscanearQr, &QPushButton::clicked, this, &MainWindow::abrirDialogoQr);
     btnActualizarPendientes->setObjectName("btnActualizar");
     btnActualizarPendientes->setProperty("primario", true);
     btnVerTodosKpis = new QPushButton("Ver todos los KPIs", cabecera);
@@ -368,6 +374,7 @@ void MainWindow::configurarVistaDashboardPlaceholder() {
     auto* btnCerrarSesion = new QPushButton("Cerrar sesión", cabecera);
     btnCerrarSesion->setObjectName("btnSalir");
     accionesRapidas->addWidget(btnActualizarPendientes);
+    accionesRapidas->addWidget(btnEscanearQr);
     accionesRapidas->addWidget(btnVerTodosKpis);
     accionesRapidas->addWidget(btnCerrarSesion);
 
@@ -700,6 +707,16 @@ void MainWindow::reconstruirTablaPacientes() {
             connect(boton, &QPushButton::clicked, this, [this, fila]() { ingresarFila(fila); });
         }
         botonesFila->addWidget(boton);
+
+        if (!ingresado) {
+            auto* btnVerQr = new QPushButton("👁️ Ver QR", contenedor);
+            btnVerQr->setStyleSheet("background-color: #0ea5e9; color: white; font-weight: bold; border-radius: 4px; padding: 4px;");
+            btnVerQr->setCursor(Qt::PointingHandCursor);
+            btnVerQr->setMinimumHeight(44);
+            connect(btnVerQr, &QPushButton::clicked, this, [this, fila]() { mostrarQrPaciente(fila); });
+            botonesFila->addWidget(btnVerQr);
+        }
+
         tablaPendientes->setCellWidget(fila, columnaAcciones, contenedor);
 
         filasPacientes.append({ingresado, id});
@@ -864,4 +881,72 @@ void MainWindow::darAltaFila(int fila) {
 
 void MainWindow::enviarPaciente(const QJsonObject& datos) {
     api->createTempPatient(datos);
+}
+
+void MainWindow::abrirDialogoQr()
+{
+    DialogoIngresoQr dlg(this);
+    if (dlg.exec() == QDialog::Accepted) {
+        QString cedula = dlg.cedula();
+        int tempId = -1;
+        
+        // Buscar por nombre exacto (ya que la cédula no estaba en el QR original)
+        for (const auto& p : pendientesActuales) {
+            if (p.firstName == dlg.nombre() && p.lastName == dlg.apellido()) {
+                tempId = p.id;
+                break;
+            }
+        }
+
+        if (tempId != -1) {
+            // Llamada a la API que ingresa al paciente y reduce la capacidad
+            api->admitPatient(centerIdActual, tempId, cedula);
+            QMessageBox::information(this, "Éxito", "Paciente ingresado al centro correctamente.");
+            
+            // Refrescar la tabla y la barra de capacidad (baja las camas disponibles)
+            refrescarPendientes(); 
+        } else {
+            QMessageBox::warning(this, "No encontrado", "El paciente no se encuentra en la cola de espera.");
+        }
+    }
+}
+
+
+void MainWindow::mostrarQrPaciente(int fila)
+{
+    if (fila < 0 || fila >= pendientesActuales.size()) return;
+    
+    const auto& p = pendientesActuales[fila];
+
+    QDialog dlg(this);
+    dlg.setWindowTitle("Código QR del Paciente");
+    dlg.setMinimumWidth(350);
+    
+    auto* layout = new QVBoxLayout(&dlg);
+    
+    auto* titulo = new QLabel(QString("Paciente: %1 %2").arg(p.firstName, p.lastName), &dlg);
+    titulo->setStyleSheet("font-weight: bold; font-size: 14px; margin-bottom: 10px;");
+    titulo->setAlignment(Qt::AlignCenter);
+    
+    auto* qrWidget = new QrPacienteWidget(&dlg);
+    // Generamos el QR usando los datos del paciente ficticio
+    qrWidget->setDatosPaciente(
+        p.firstName, 
+        p.lastName, 
+        p.age, 
+        "Ninguno", // Factores ficticios
+        "General", // Area ficticia
+        p.symptoms, 
+        p.triageLevel
+    );
+    
+    auto* btnCerrar = new QPushButton("Cerrar", &dlg);
+    btnCerrar->setStyleSheet("background-color: #18B5A7; color: white; font-weight: bold; padding: 8px; border-radius: 6px;");
+    connect(btnCerrar, &QPushButton::clicked, &dlg, &QDialog::accept);
+    
+    layout->addWidget(titulo);
+    layout->addWidget(qrWidget);
+    layout->addWidget(btnCerrar);
+    
+    dlg.exec();
 }

@@ -1182,12 +1182,12 @@ void FormularioPacienteWidget::enviarFormulario() {
     }
 
     widgetQr->setDatosPaciente(
-        txtNombre->text(),
-        txtApellido->text(),
+        txtNombre->text().trimmed().isEmpty() ? "Sin Nombre" : txtNombre->text().trimmed(),
+        txtApellido->text().trimmed().isEmpty() ? "Sin Apellido" : txtApellido->text().trimmed(),
         spinEdad->value(),
-        factoresStr,
+        factoresStr.isEmpty() ? "Ninguno" : factoresStr,
         QString("Categoria %1").arg(categoriaActual),
-        sintomasStr,
+        sintomasStr.isEmpty() ? "Ninguno" : sintomasStr,
         nivelNum
     );
 

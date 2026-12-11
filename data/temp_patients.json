@@ -2,144 +2,76 @@
   "pending_patients": [
     {
       "age": 68,
-      "ambulance_requested": true,
       "cedula": "V-28456123",
       "center_id": 1,
-      "created_at": "2026-11-13T11:15:00Z",
       "first_name": "Carlos",
       "id": 101,
       "last_name": "Mendoza",
-      "risk_factor_ids": [
-        "AGE_ELDERLY"
-      ],
-      "sex": "M",
-      "source": "SYSTEM",
-      "symptom_ids": [
-        403
-      ],
-      "symptoms": "Dolor torácico opresivo agudo (sospecha de SICA) / Disnea severa en reposo | Factores de riesgo: Edad Vulnerable (> 65 años)",
+      "symptoms": "Dolor toracico opresivo agudo",
       "triage_level": 1,
       "triage_score": 80
     },
     {
-      "age": 42,
-      "ambulance_requested": true,
-      "cedula": "V-19874512",
-      "center_id": 2,
-      "created_at": "2026-11-13T11:20:00Z",
-      "first_name": "José",
-      "id": 201,
-      "last_name": "Rivas",
-      "risk_factor_ids": [],
-      "sex": "M",
-      "source": "SYSTEM",
-      "symptom_ids": [
-        504
-      ],
-      "symptoms": "Fractura expuesta o trauma con compromiso vascular",
-      "triage_level": 2,
-      "triage_score": 65
-    },
-    {
-      "age": 29,
-      "ambulance_requested": false,
-      "cedula": null,
-      "center_id": 2,
-      "created_at": "2026-11-13T11:25:00Z",
-      "first_name": "Mariana",
-      "id": 301,
-      "last_name": "Paredes",
-      "risk_factor_ids": [
-        "RF_PREGNANCY"
-      ],
-      "sex": "F",
-      "source": "SYSTEM",
-      "symptom_ids": [
-        303
-      ],
-      "symptoms": "Cólico abdominal severo / Dolor abdominal agudo e intenso | Factores de riesgo: Embarazo o Postparto",
-      "triage_level": 3,
-      "triage_score": 55
-    },
-    {
-      "age": 22,
-      "ambulance_requested": false,
-      "cedula": "V-30112987",
-      "center_id": 9,
-      "created_at": "2026-11-13T11:30:00Z",
-      "first_name": "Luis",
-      "id": 501,
-      "last_name": "Quintero",
-      "risk_factor_ids": [],
-      "sex": "M",
-      "source": "SYSTEM",
-      "symptom_ids": [
-        703
-      ],
-      "symptoms": "Dolor de cabeza leve o moderado (cefalea tensional) sin otros signos",
-      "triage_level": 5,
-      "triage_score": 10
-    },
-    {
       "age": 20,
-      "ambulance_requested": true,
+      "cedula": "V-18293456",
       "center_id": 1,
-      "created_at": "2026-11-20T02:26:50Z",
       "first_name": "Juanito",
       "id": 202,
       "last_name": "Alimaña",
-      "location": "",
-      "risk_factor_ids": [
-        "RF_CARDIO"
-      ],
-      "sex": "F",
-      "source": "SYSTEM",
-      "symptom_ids": [
-        403
-      ],
-      "symptoms": "Dolor torácico opresivo agudo (sospecha de SICA) / Disnea severa en reposo",
+      "symptoms": "Dolor toracico opresivo agudo",
       "triage_level": 2,
       "triage_score": 75
     },
     {
       "age": 20,
-      "ambulance_requested": true,
+      "cedula": "V-25478963",
       "center_id": 1,
-      "created_at": "2026-11-20T16:31:01Z",
       "first_name": "Carmen",
       "id": 203,
       "last_name": "Perez",
-      "location": "",
-      "risk_factor_ids": [
-        "RF_PREGNANCY",
-        "RF_RESP"
-      ],
-      "sex": "F",
-      "source": "SYSTEM",
-      "symptom_ids": [
-        303
-      ],
-      "symptoms": "Cólico abdominal severo / Dolor abdominal agudo e intenso",
+      "symptoms": "Colico abdominal severo",
       "triage_level": 2,
       "triage_score": 60
     },
     {
+      "age": 80,
+      "cedula": "V-12345678",
+      "center_id": 1,
+      "first_name": "Victoria",
+      "id": 204,
+      "last_name": "Galindo",
+      "symptoms": "Dolor toracico moderado",
+      "triage_level": 2,
+      "triage_score": 70
+    },
+    {
+      "age": 22,
+      "cedula": "V-98765432",
+      "center_id": 1,
+      "first_name": "Ana",
+      "id": 102,
+      "last_name": "Gomez",
+      "symptoms": "Herida con supuracion",
+      "triage_level": 1,
+      "triage_score": 90
+    },
+    {
       "age": 24,
       "ambulance_requested": false,
-      "center_id": 8,
-      "center_name": "Ambulatorio Urbano Tipo III Los Curos",
-      "created_at": "2026-12-03T22:38:19Z",
-      "distancia_estimada_km": 1.3254484123194843,
-      "first_name": "Santiago",
-      "id": 502,
-      "last_name": "Fernandez",
-      "latitud": 8.55644791483446,
-      "latitude": 8.55644791483446,
+      "center_id": 1,
+      "center_name": "IAHULA - Instituto Autónomo Hospital Universitario de Los Andes",
+      "created_at": "2026-12-11T16:52:20Z",
+      "distancia_estimada_km": 0.21770459397369124,
+      "first_name": "Gabriel",
+      "id": 501,
+      "last_name": "Pulido",
+      "latitud": 8.589750390340082,
+      "latitude": 8.589750390340082,
       "location": "Ubicación seleccionada en el mapa",
-      "longitud": -71.20380161691894,
-      "longitude": -71.20380161691894,
+      "longitud": -71.15589615211486,
+      "longitude": -71.15589615211486,
       "risk_factor_ids": [],
-      "route_score": 15.38923305811711,
+      "route_score": 92.16760662669766,
       "sex": "M",
       "source": "SYSTEM",
       "symptom_ids": [
@@ -149,211 +81,6 @@
       "triage_level": 5,
       "triage_score": 15,
       "winning_category": "Fiebre y Dolor Abdominal"
-    },
-    {
-      "age": 24,
-      "ambulance_requested": false,
-      "center_id": 8,
-      "center_name": "Ambulatorio Urbano Tipo III Los Curos",
-      "created_at": "2026-12-03T22:38:26Z",
-      "distancia_estimada_km": 1.3254484123194843,
-      "first_name": "Santiago",
-      "id": 302,
-      "last_name": "Fernandez",
-      "latitud": 8.55644791483446,
-      "latitude": 8.55644791483446,
-      "location": "Ubicación seleccionada en el mapa",
-      "longitud": -71.20380161691894,
-      "longitude": -71.20380161691894,
-      "risk_factor_ids": [],
-      "route_score": 15.38923305811711,
-      "sex": "M",
-      "source": "SYSTEM",
-      "symptom_ids": [
-        303
-      ],
-      "symptoms": "Cólico abdominal severo / Dolor abdominal agudo e intenso",
-      "triage_level": 3,
-      "triage_score": 45,
-      "winning_category": "Fiebre y Dolor Abdominal"
-    },
-    {
-      "age": 26,
-      "ambulance_requested": false,
-      "center_id": 8,
-      "center_name": "Ambulatorio Urbano Tipo III Los Curos",
-      "created_at": "2026-12-04T04:05:45Z",
-      "distancia_estimada_km": 1.04496826817649,
-      "first_name": "Sofia",
-      "id": 303,
-      "last_name": "Perez",
-      "latitud": 8.5596872,
-      "latitude": 8.5596872,
-      "location": "Ubicación seleccionada en el mapa",
-      "longitud": -71.1992753,
-      "longitude": -71.1992753,
-      "risk_factor_ids": [
-        "RF_PREGNANCY"
-      ],
-      "route_score": 19.4393371541327,
-      "sex": "F",
-      "source": "SYSTEM",
-      "symptom_ids": [
-        303
-      ],
-      "symptoms": "Cólico abdominal severo / Dolor abdominal agudo e intenso",
-      "triage_level": 3,
-      "triage_score": 55,
-      "winning_category": "Fiebre y Dolor Abdominal"
-    },
-    {
-      "age": 80,
-      "ambulance_requested": true,
-      "center_id": 1,
-      "center_name": "Instituto Autónomo Hospital Universitario de Los Andes (IAHULA)",
-      "created_at": "2026-12-04T04:26:40Z",
-      "distancia_estimada_km": 0.431234015129714,
-      "first_name": "Victoria",
-      "id": 204,
-      "last_name": "Galindo",
-      "latitud": 8.58328867506765,
-      "latitude": 8.58328867506765,
-      "location": "Ubicación seleccionada en el mapa",
-      "longitud": -71.15391995131226,
-      "longitude": -71.15391995131226,
-      "risk_factor_ids": [
-        "RF_RENAL"
-      ],
-      "route_score": 46.67853067779,
-      "sex": "F",
-      "source": "SYSTEM",
-      "symptom_ids": [
-        402
-      ],
-      "symptoms": "Dolor torácico moderado / Disnea de esfuerzo",
-      "triage_level": 2,
-      "triage_score": 70,
-      "winning_category": "Dolor Torácico y Respiratorio"
-    },
-    {
-      "age": 30,
-      "ambulance_requested": false,
-      "center_id": 1,
-      "center_name": "IAHULA - Instituto Autónomo Hospital Universitario de Los Andes",
-      "created_at": "2026-12-04T16:33:08Z",
-      "distancia_estimada_km": 0.8817386161085283,
-      "first_name": "A",
-      "id": 401,
-      "last_name": "A",
-      "latitud": 8.59609384573405,
-      "latitude": 8.59609384573405,
-      "location": "Ubicación seleccionada en el mapa",
-      "longitud": -71.15380857790986,
-      "longitude": -71.15380857790986,
-      "risk_factor_ids": [
-        "RF_CARDIO"
-      ],
-      "route_score": 22.982458990248322,
-      "sex": "F",
-      "source": "SYSTEM",
-      "symptom_ids": [
-        702,
-        705
-      ],
-      "symptoms": "Febrícula / Fiebre baja (37.5°C - 37.9°C) con malestar general leve | Mareo leve o sensación de debilidad sin pérdida del conocimiento",
-      "triage_level": 4,
-      "triage_score": 35,
-      "winning_category": "Malestar General y Síntomas Leves"
-    },
-    {
-      "age": 30,
-      "ambulance_requested": false,
-      "center_id": 1,
-      "center_name": "IAHULA - Instituto Autónomo Hospital Universitario de Los Andes",
-      "created_at": "2026-12-04T16:33:18Z",
-      "distancia_estimada_km": 0.8817386161085283,
-      "first_name": "A",
-      "id": 402,
-      "last_name": "A",
-      "latitud": 8.59609384573405,
-      "latitude": 8.59609384573405,
-      "location": "Ubicación seleccionada en el mapa",
-      "longitud": -71.15380857790986,
-      "longitude": -71.15380857790986,
-      "risk_factor_ids": [
-        "RF_CARDIO"
-      ],
-      "route_score": 22.982458990248322,
-      "sex": "F",
-      "source": "SYSTEM",
-      "symptom_ids": [
-        702,
-        705
-      ],
-      "symptoms": "Febrícula / Fiebre baja (37.5°C - 37.9°C) con malestar general leve | Mareo leve o sensación de debilidad sin pérdida del conocimiento",
-      "triage_level": 4,
-      "triage_score": 35,
-      "winning_category": "Malestar General y Síntomas Leves"
-    },
-    {
-      "age": 22,
-      "ambulance_requested": true,
-      "center_id": 1,
-      "center_name": "IAHULA - Instituto Autónomo Hospital Universitario de Los Andes",
-      "created_at": "2026-12-04T17:12:24Z",
-      "distancia_estimada_km": 0.21797098234646997,
-      "first_name": "a",
-      "id": 102,
-      "last_name": "a",
-      "latitud": 8.5896920436299,
-      "latitude": 8.5896920436299,
-      "location": "Ubicación seleccionada en el mapa",
-      "longitud": -71.15587737665176,
-      "longitude": -71.15587737665176,
-      "risk_factor_ids": [
-        "RF_CARDIO"
-      ],
-      "route_score": 92.0553326809783,
-      "sex": "F",
-      "source": "SYSTEM",
-      "symptom_ids": [
-        201,
-        202,
-        203
-      ],
-      "symptoms": "Pústula / Infección localizada pequeña sin fiebre | Herida con supuración o signos de infección localizada | Herida infectada extensa con celulitis o respuesta inflamatoria",
-      "triage_level": 1,
-      "triage_score": 90,
-      "winning_category": "Infecciones y Piel Avanzada"
-    },
-    {
-      "age": 22,
-      "ambulance_requested": false,
-      "center_id": 1,
-      "center_name": "IAHULA - Instituto Autónomo Hospital Universitario de Los Andes",
-      "created_at": "2026-12-04T17:15:06Z",
-      "distancia_estimada_km": 0.2682408507572045,
-      "first_name": "a",
-      "id": 304,
-      "last_name": "a",
-      "latitud": 8.589808737041292,
-      "latitude": 8.589808737041292,
-      "location": "Ubicación seleccionada en el mapa",
-      "longitud": -71.1554348121643,
-      "longitude": -71.1554348121643,
-      "risk_factor_ids": [
-        "RF_CARDIO"
-      ],
-      "route_score": 74.85985896086648,
-      "sex": "F",
-      "source": "SYSTEM",
-      "symptom_ids": [
-        203
-      ],
-      "symptoms": "Herida infectada extensa con celulitis o respuesta inflamatoria",
-      "triage_level": 3,
-      "triage_score": 55,
-      "winning_category": "Infecciones y Piel Avanzada"
     }
   ]
 }
