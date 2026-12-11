@@ -1,0 +1,284 @@
+# Correr el servidor Triage API
+
+Esta guía explica cómo compilar, ejecutar y verificar el servidor `triage_api`
+del proyecto TriageProject.
+
+El servidor es una aplicación de escritorio; no se compila para Android. La
+APK se conecta a él por la red local usando la IP del equipo donde corre.
+
+## 1. Requisitos
+
+- Linux con CMake y compilador C++17.
+- Qt6 con los componentes `Widgets`, `Sql` y `Network`.
+- Designar (`DesignarConfig.cmake`).
+- SQLite3.
+- OpenSSL.
+- `pthread`.
+
+En este entorno ya están instalados. El servidor `triage_api` solo se genera
+en compilaciones de escritorio, porque en `CMakeLists.txt` está dentro del
+bloque `if(NOT ANDROID)`.
+
+## 2. Compilar el servidor
+
+Desde la raíz del proyecto:
+
+```bash
+cd "$HOME/Escritorio/TriageProject"
+
+cmake -S . -B build
+cmake --build build --target triage_api -j2
+```
+
+Si `build/` ya está configurado, basta con:
+
+```bash
+cmake --build build --target triage_api -j2
+```
+
+El binario queda en:
+
+```text
+build/triage_api
+```
+
+## 3. Ejecutar el servidor
+
+```bash
+cd "$HOME/Escritorio/TriageProject"
+./build/triage_api
+```
+
+Salida esperada:
+
+```text
+Base de datos Triage: /ruta/al/proyecto/data/triage.db
+Pacientes temporales: /ruta/al/proyecto/data/temp_patients.json
+Servidor Triage API escuchando en http://0.0.0.0:8081
+```
+
+El servidor queda atendiendo en el puerto `8081`. Para detenerlo usa
+`Ctrl+C`.
+
+Se puede ejecutar desde cualquier carpeta porque el binario busca la raíz del
+proyecto a partir de su propia ubicación.
+
+## 4. Verificar que responde
+
+Con el servidor corriendo, en otra terminal:
+
+```bash
+curl http://127.0.0.1:8081/api/health
+```
+
+Respuesta esperada:
+
+```json
+{"status":"online","service":"TriageProject API"}
+```
+
+También puedes comprobar los centros cargados:
+
+```bash
+curl http://127.0.0.1:8081/api/centers
+```
+
+Y probar el login con un usuario de prueba:
+
+```bash
+curl -X POST http://127.0.0.1:8081/api/login \
+  -H 'Content-Type: application/json' \
+  -d '{"username":"iahula_admin","password":"admin123"}'
+```
+
+Usuarios de prueba creados por `scripts/seed.sql`:
+
+- `iahula_admin` / `admin123`
+- `sorjuana_admin` / `123456`
+
+## 5. Base de datos y datos iniciales
+
+Por defecto:
+
+- Base de datos: `data/triage.db`
+- Pacientes temporales: `data/temp_patients.json`
+
+Al arrancar, el servidor:
+
+1. Crea el directorio de datos si no existe.
+2. Crea la base de datos si no existe.
+3. Si faltan las tablas, aplica `scripts/database_setup.sql`.
+4. Si la tabla `centers` está vacía, aplica `scripts/seed.sql`.
+
+Los scripts se buscan en estas ubicaciones:
+
+```text
+<directorio de datos>/database_setup.sql
+<directorio de datos>/../scripts/database_setup.sql
+<raíz del proyecto>/scripts/database_setup.sql
+<raíz del proyecto>/data/database_setup.sql
+```
+
+Lo mismo aplica para `seed.sql`.
+
+### Reiniciar la base de datos
+
+Detén el servidor con `Ctrl+C` y elimina la base:
+
+```bash
+rm data/triage.db
+./build/triage_api
+```
+
+Al volver a arrancar se recrea el esquema y se cargan los datos de prueba.
+
+El archivo `data/temp_patients.json` es seguido por Git. Si los POST y las
+admisiones lo modifican y quieres restaurarlo:
+
+```bash
+git checkout -- data/temp_patients.json
+```
+
+## 6. Variables de entorno
+
+`TRIAGE_DATA_DIR` cambia el directorio de datos:
+
+```bash
+TRIAGE_DATA_DIR=/tmp/triage-data ./build/triage_api
+```
+
+`TRIAGE_DB_PATH` fija el archivo exacto de base de datos:
+
+```bash
+TRIAGE_DB_PATH=/tmp/triage.db ./build/triage_api
+```
+
+Cuando se usa `TRIAGE_DB_PATH`, el archivo `temp_patients.json` se guarda en
+la misma carpeta que la base de datos.
+
+## 7. Acceso desde la APK en la red local
+
+El servidor escucha en `0.0.0.0:8081`, así que acepta conexiones de otros
+equipos de la red local.
+
+1. Obtén la IP LAN de la PC:
+
+```bash
+hostname -I
+```
+
+2. Verifica que el teléfono y la PC estén en la misma red Wi-Fi.
+
+3. Compila la APK con esa IP. Consulta `COMPILAR_APK.md`:
+
+```bash
+cmake -S . -B build_android \
+  -DTRIAGE_API_URL=http://192.168.1.129:8081
+```
+
+4. Permite el puerto `8081` en el firewall de la PC. Por ejemplo, con UFW:
+
+```bash
+sudo ufw allow 8081/tcp
+```
+
+5. Desde el navegador del teléfono abre:
+
+```text
+http://192.168.1.129:8081/api/health
+```
+
+Si responde el JSON de estado, la APK también podrá conectarse usando esa
+misma URL.
+
+### Emulador Android
+
+El emulador accede al host mediante `10.0.2.2`. Para ese caso, compila la APK
+con:
+
+```bash
+cmake -S . -B build_android \
+  -DTRIAGE_API_URL=http://10.0.2.2:8081
+```
+
+## 8. Endpoints principales
+
+| Método | Ruta | Descripción |
+|---|---|---|
+| GET | `/api/health` | Estado del servidor |
+| POST | `/api/login` | Login de administrador de centro |
+| GET | `/api/centers` | Lista de centros |
+| GET | `/api/centers/:id/pending` | Pacientes pendientes del centro |
+| GET | `/api/centers/:id/admitted` | Pacientes admitidos del centro |
+| GET | `/api/centers/:id/trends?days=N` | Tendencias del centro |
+| POST | `/api/temp-patients` | Registrar paciente temporal |
+| POST | `/api/centers/:id/admit/:tempId` | Admitir paciente temporal |
+| POST | `/api/centers/:id/discharge/:cedula` | Dar de alta por cédula |
+| POST | `/api/centers/:id/discharge-id/:patientId` | Dar de alta por ID |
+
+El servidor habilita CORS para clientes de escritorio y Android.
+
+## 9. Solución de problemas
+
+### El puerto 8081 está ocupado
+
+```bash
+ss -ltnp | grep 8081
+```
+
+También puedes usar:
+
+```bash
+lsof -i :8081
+```
+
+Detén el proceso que lo esté usando o reinicia el equipo.
+
+El puerto está fijo en `api_server/server.cpp`; para cambiarlo hay que editar
+esa línea y recompilar `triage_api`.
+
+### El servidor imprime "escuchando" pero termina
+
+Puede ser que el puerto ya esté ocupado. Verifica con `ss` o `lsof`.
+
+### Error al crear `data/`
+
+Comprueba permisos de escritura sobre la carpeta del proyecto:
+
+```bash
+ls -ld data
+```
+
+### No se encuentra `database_setup.sql`
+
+Asegúrate de ejecutar el binario desde un proyecto que conserve la carpeta
+`scripts/`:
+
+```bash
+ls scripts/database_setup.sql scripts/seed.sql
+```
+
+Si usas `TRIAGE_DATA_DIR` o `TRIAGE_DB_PATH`, los scripts se siguen buscando
+también en `scripts/` de la raíz del proyecto.
+
+### La APK no conecta
+
+Revisa en este orden:
+
+1. El servidor está corriendo.
+2. La IP usada al compilar la APK es la IP LAN actual de la PC.
+3. Teléfono y PC están en la misma red Wi-Fi.
+4. El firewall permite el puerto `8081`.
+5. `http://IP:8081/api/health` responde desde el navegador del teléfono.
+6. La APK se recompiló después de cambiar la IP.
+
+### `data/triage.db` está en 0 bytes
+
+Es normal antes del primer arranque. El servidor crea el esquema y los datos
+la primera vez que se ejecuta.
+
+## 10. Notas de seguridad
+
+- El servidor usa HTTP sin TLS y no tiene autenticación de API por token.
+- Está pensado para una red local de desarrollo o demostración.
+- No lo expongas directamente a Internet.
