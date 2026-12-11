@@ -23,7 +23,7 @@ else()
     find_package(OpenSSL QUIET)
 endif()
 
-include_directories(include)
+include_directories(include/libs include)
 
 set(TRIAJE_MOTORES
     src/BosqueTriaje.cpp
@@ -36,6 +36,8 @@ set(TRIAJE_MOTORES
 qt_add_executable(TriageProject
     src/main.cpp
     src/MainWindow.cpp
+    src/QrPacienteWidget.cpp
+    src/WidgetQr.cpp
     src/LoginWidget.cpp
     src/VistaMain.cpp
     src/VistaMain.ui
@@ -51,6 +53,8 @@ qt_add_executable(TriageProject
     src/PanelKpi3Widget.cpp
     src/PanelKpi7Widget.cpp
     include/MainWindow.hpp
+    include/QrPacienteWidget.hpp
+    include/WidgetQr.hpp
     include/LoginWidget.hpp
     include/VistaMain.hpp
     include/ModelosCentro.hpp
@@ -68,6 +72,7 @@ qt_add_executable(TriageProject
 )
 
 target_link_libraries(TriageProject PRIVATE
+    qrencode
     Designar::Designar
     Qt6::Widgets
     Qt6::Sql

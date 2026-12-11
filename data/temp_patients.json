@@ -234,6 +234,126 @@
       "triage_level": 2,
       "triage_score": 70,
       "winning_category": "Dolor Torácico y Respiratorio"
+    },
+    {
+      "age": 30,
+      "ambulance_requested": false,
+      "center_id": 1,
+      "center_name": "IAHULA - Instituto Autónomo Hospital Universitario de Los Andes",
+      "created_at": "2026-12-04T16:33:08Z",
+      "distancia_estimada_km": 0.8817386161085283,
+      "first_name": "A",
+      "id": 401,
+      "last_name": "A",
+      "latitud": 8.59609384573405,
+      "latitude": 8.59609384573405,
+      "location": "Ubicación seleccionada en el mapa",
+      "longitud": -71.15380857790986,
+      "longitude": -71.15380857790986,
+      "risk_factor_ids": [
+        "RF_CARDIO"
+      ],
+      "route_score": 22.982458990248322,
+      "sex": "F",
+      "source": "SYSTEM",
+      "symptom_ids": [
+        702,
+        705
+      ],
+      "symptoms": "Febrícula / Fiebre baja (37.5°C - 37.9°C) con malestar general leve | Mareo leve o sensación de debilidad sin pérdida del conocimiento",
+      "triage_level": 4,
+      "triage_score": 35,
+      "winning_category": "Malestar General y Síntomas Leves"
+    },
+    {
+      "age": 30,
+      "ambulance_requested": false,
+      "center_id": 1,
+      "center_name": "IAHULA - Instituto Autónomo Hospital Universitario de Los Andes",
+      "created_at": "2026-12-04T16:33:18Z",
+      "distancia_estimada_km": 0.8817386161085283,
+      "first_name": "A",
+      "id": 402,
+      "last_name": "A",
+      "latitud": 8.59609384573405,
+      "latitude": 8.59609384573405,
+      "location": "Ubicación seleccionada en el mapa",
+      "longitud": -71.15380857790986,
+      "longitude": -71.15380857790986,
+      "risk_factor_ids": [
+        "RF_CARDIO"
+      ],
+      "route_score": 22.982458990248322,
+      "sex": "F",
+      "source": "SYSTEM",
+      "symptom_ids": [
+        702,
+        705
+      ],
+      "symptoms": "Febrícula / Fiebre baja (37.5°C - 37.9°C) con malestar general leve | Mareo leve o sensación de debilidad sin pérdida del conocimiento",
+      "triage_level": 4,
+      "triage_score": 35,
+      "winning_category": "Malestar General y Síntomas Leves"
+    },
+    {
+      "age": 22,
+      "ambulance_requested": true,
+      "center_id": 1,
+      "center_name": "IAHULA - Instituto Autónomo Hospital Universitario de Los Andes",
+      "created_at": "2026-12-04T17:12:24Z",
+      "distancia_estimada_km": 0.21797098234646997,
+      "first_name": "a",
+      "id": 102,
+      "last_name": "a",
+      "latitud": 8.5896920436299,
+      "latitude": 8.5896920436299,
+      "location": "Ubicación seleccionada en el mapa",
+      "longitud": -71.15587737665176,
+      "longitude": -71.15587737665176,
+      "risk_factor_ids": [
+        "RF_CARDIO"
+      ],
+      "route_score": 92.0553326809783,
+      "sex": "F",
+      "source": "SYSTEM",
+      "symptom_ids": [
+        201,
+        202,
+        203
+      ],
+      "symptoms": "Pústula / Infección localizada pequeña sin fiebre | Herida con supuración o signos de infección localizada | Herida infectada extensa con celulitis o respuesta inflamatoria",
+      "triage_level": 1,
+      "triage_score": 90,
+      "winning_category": "Infecciones y Piel Avanzada"
+    },
+    {
+      "age": 22,
+      "ambulance_requested": false,
+      "center_id": 1,
+      "center_name": "IAHULA - Instituto Autónomo Hospital Universitario de Los Andes",
+      "created_at": "2026-12-04T17:15:06Z",
+      "distancia_estimada_km": 0.2682408507572045,
+      "first_name": "a",
+      "id": 304,
+      "last_name": "a",
+      "latitud": 8.589808737041292,
+      "latitude": 8.589808737041292,
+      "location": "Ubicación seleccionada en el mapa",
+      "longitud": -71.1554348121643,
+      "longitude": -71.1554348121643,
+      "risk_factor_ids": [
+        "RF_CARDIO"
+      ],
+      "route_score": 74.85985896086648,
+      "sex": "F",
+      "source": "SYSTEM",
+      "symptom_ids": [
+        203
+      ],
+      "symptoms": "Herida infectada extensa con celulitis o respuesta inflamatoria",
+      "triage_level": 3,
+      "triage_score": 55,
+      "winning_category": "Infecciones y Piel Avanzada"
     }
   ]
 }

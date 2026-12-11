@@ -1,4 +1,5 @@
 #include "FormularioPacienteWidget.hpp"
+#include "QrPacienteWidget.hpp"
 #include <QButtonGroup>
 #include <QDateTime>
 #include <QFile>
@@ -30,6 +31,7 @@
 #include <QPainterPath>
 #include <QPen>
 #include <QPointer>
+#include "WidgetQr.hpp"
 
 
 
@@ -1149,6 +1151,48 @@ void FormularioPacienteWidget::enviarFormulario() {
     detallesCentro->addWidget(lblCamas);
     layoutCentro->addLayout(detallesCentro);
     layoutCuerpo->addWidget(grupoCentro);
+
+    // Recuadro 3: Código QR de identificación
+    auto* grupoQr = new QGroupBox("Código QR de Identificación", cuerpo);
+    auto* layoutQr = new QVBoxLayout(grupoQr);
+    layoutQr->setAlignment(Qt::AlignCenter);
+
+    auto* widgetQr = new QrPacienteWidget(grupoQr);
+
+    int nivelNum = 5;
+    if (textoBadge.contains("I -")) nivelNum = 1;
+    else if (textoBadge.contains("II -")) nivelNum = 2;
+    else if (textoBadge.contains("III -")) nivelNum = 3;
+    else if (textoBadge.contains("IV -")) nivelNum = 4;
+
+    QString factoresStr;
+    for (const auto& [id, chk] : checkFactores) {
+        if (chk->isChecked()) {
+            if (!factoresStr.isEmpty()) factoresStr += ", ";
+            factoresStr += id;
+        }
+    }
+
+    QString sintomasStr;
+    for (const auto& [id, chk] : checkSintomas) {
+        if (chk->isChecked()) {
+            if (!sintomasStr.isEmpty()) sintomasStr += ", ";
+            sintomasStr += QString::number(id);
+        }
+    }
+
+    widgetQr->setDatosPaciente(
+        txtNombre->text(),
+        txtApellido->text(),
+        spinEdad->value(),
+        factoresStr,
+        QString("Categoria %1").arg(categoriaActual),
+        sintomasStr,
+        nivelNum
+    );
+
+    layoutQr->addWidget(widgetQr);
+    layoutCuerpo->addWidget(grupoQr);
 
     // Indicación inferior
     auto* lblIndicacion = new QLabel(textoIndicacion, cuerpo);
