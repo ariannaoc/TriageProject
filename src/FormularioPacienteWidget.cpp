@@ -1,38 +1,38 @@
 #include "FormularioPacienteWidget.hpp"
+#include "FlowLayout.hpp"
+
 #include <QButtonGroup>
+#include <QColor>
 #include <QDateTime>
+#include <QEventLoop>
 #include <QFile>
 #include <QFontMetrics>
-#include <QFormLayout>
+#include <QFrame>
+#include <QGraphicsDropShadowEffect>
+#include <QGraphicsOpacityEffect>
+#include <QGridLayout>
 #include <QGroupBox>
 #include <QHBoxLayout>
+#include <QIcon>
 #include <QJsonDocument>
 #include <QJsonParseError>
+#include <QLabel>
 #include <QMessageBox>
 #include <QNetworkReply>
 #include <QNetworkRequest>
+#include <QPainter>
+#include <QPainterPath>
+#include <QPen>
 #include <QPixmap>
+#include <QPointer>
 #include <QScrollArea>
 #include <QScroller>
-#include "FlowLayout.hpp"
 #include <QSizePolicy>
 #include <QStringList>
 #include <QUrl>
 #include <QVBoxLayout>
 #include <algorithm>
 #include <utility>
-#include <QGraphicsOpacityEffect>
-#include <QLabel>
-#include <QColor>
-#include <QEventLoop>
-#include <QFrame>
-#include <QGraphicsDropShadowEffect>
-#include <QPainter>
-#include <QPainterPath>
-#include <QPen>
-#include <QPointer>
-
-
 
 namespace {
 const QString kEstiloBotonBlancoFormulario =
@@ -104,7 +104,7 @@ QString envolverTexto(const QString& texto, int ancho, const QFontMetrics& metri
     }
     return resultado;
 }
-}
+}  // namespace
 
 FormularioPacienteWidget::FormularioPacienteWidget(QWidget* parent)
     : QWidget(parent) {
@@ -218,6 +218,7 @@ void FormularioPacienteWidget::configurarUI() {
         return std::pair<QFrame*, QVBoxLayout*>(caja, layout);
     };
 
+    // 1. ¿Quién ha tenido la emergencia?
     auto [cajaAfectado, layoutAfectado] = crearSeccion("¿Quién ha tenido la emergencia?", "cajaAfectado");
 
     auto* contenedorChipsAfectado = new QWidget(cajaAfectado);
@@ -234,80 +235,151 @@ void FormularioPacienteWidget::configurarUI() {
     layoutAfectado->addWidget(contenedorChipsAfectado);
     layoutContenido->addWidget(cajaAfectado);
 
+    // 2. Datos Personales (Grid Responsivo: Fila 1 Sexo + Edad compacta; Fila 2 Nombre + Apellido en 2 columnas)
     auto [cajaPersonales, layoutPersonales] = crearSeccion("Datos Personales", "cajaPersonales");
-    auto* formPersonalesWidget = new QWidget(cajaPersonales);
-    formPersonalesWidget->setStyleSheet("background: transparent;");
-    auto* formPersonales = new QFormLayout(formPersonalesWidget);
-    formPersonales->setContentsMargins(0, 0, 0, 0);
-    formPersonales->setSpacing(10);
+    auto* gridPersonalesWidget = new QWidget(cajaPersonales);
+    gridPersonalesWidget->setObjectName("gridPersonalesWidget");
+    gridPersonalesWidget->setStyleSheet("background: transparent;");
+    auto* gridPersonales = new QGridLayout(gridPersonalesWidget);
+    gridPersonales->setObjectName("gridPersonales");
+    gridPersonales->setContentsMargins(0, 0, 0, 0);
+    gridPersonales->setHorizontalSpacing(16);
+    gridPersonales->setVerticalSpacing(12);
 
-    const QString estiloInputBlanco =
-        "QLineEdit, QSpinBox {"
-        "  background-color: #FFFFFF;"
-        "  color: #0F172A;"
-        "  border: 1.5px solid #CBD5E1;"
-        "  border-radius: 10px;"
-        "  padding: 8px 12px;"
-        "}"
-        "QLineEdit:focus, QSpinBox:focus {"
-        "  border: 1.5px solid #0D9488;"
-        "}";
-    const QString estiloEtiquetaCampo =
-        "QLabel { font-weight: 700; color: #1E293B; background: transparent; }";
-
-    spinEdad = new QSpinBox(formPersonalesWidget);
-    spinEdad->setRange(0, 120);
-    spinEdad->setAutoFillBackground(true);
-    spinEdad->setStyleSheet(
-        "QSpinBox { background-color: #FFFFFF; color: #0F172A; border: 1.5px solid #CBD5E1; border-radius: 10px; padding: 8px 12px; }"
-        "QSpinBox:focus { border: 1.5px solid #0D9488; }");
-
-    txtNombre = new QLineEdit(formPersonalesWidget);
-    txtNombre->setAutoFillBackground(true);
-    txtNombre->setStyleSheet(
-        "QLineEdit { background-color: #FFFFFF; color: #0F172A; border: 1.5px solid #CBD5E1; border-radius: 10px; padding: 8px 12px; }"
-        "QLineEdit:focus { border: 1.5px solid #0D9488; }");
-
-    txtApellido = new QLineEdit(formPersonalesWidget);
-    txtApellido->setAutoFillBackground(true);
-    txtApellido->setStyleSheet(
-        "QLineEdit { background-color: #FFFFFF; color: #0F172A; border: 1.5px solid #CBD5E1; border-radius: 10px; padding: 8px 12px; }"
-        "QLineEdit:focus { border: 1.5px solid #0D9488; }");
-
-    auto* contenedorSexo = new QWidget(formPersonalesWidget);
+    // Bloque Sexo
+    auto* bloqueSexo = new QWidget(gridPersonalesWidget);
+    bloqueSexo->setObjectName("bloqueSexo");
+    bloqueSexo->setStyleSheet("background: transparent;");
+    auto* laySexo = new QVBoxLayout(bloqueSexo);
+    laySexo->setContentsMargins(0, 0, 0, 0);
+    laySexo->setSpacing(6);
+    auto* lblSexo = new QLabel("Sexo:", bloqueSexo);
+    lblSexo->setStyleSheet("font-weight: 700; color: #1E293B; background: transparent;");
+    auto* contenedorSexo = new QWidget(bloqueSexo);
     contenedorSexo->setStyleSheet("background: transparent;");
     auto* chipsSexo = new FlowLayout(contenedorSexo, 0, 8);
     grupoSexo = new QButtonGroup(this);
     grupoSexo->setExclusive(true);
     chipsSexo->addWidget(crearChip("Femenino", contenedorSexo, grupoSexo, 1));
     chipsSexo->addWidget(crearChip("Masculino", contenedorSexo, grupoSexo, 2));
+    laySexo->addWidget(lblSexo);
+    laySexo->addWidget(contenedorSexo);
 
-    auto* lblSexo = new QLabel("Sexo:", formPersonalesWidget);
-    auto* lblEdad = new QLabel("Edad:", formPersonalesWidget);
-    auto* lblNombre = new QLabel("Nombre:", formPersonalesWidget);
-    auto* lblApellido = new QLabel("Apellido:", formPersonalesWidget);
-    for (QLabel* etiqueta : {lblSexo, lblEdad, lblNombre, lblApellido}) {
-        etiqueta->setStyleSheet("font-weight: 700; color: #1E293B; background: transparent;");
-    }
+    // Bloque Edad (compacto)
+    // Bloque Edad (proporcional a la columna para mantener armonía con Nombre/Apellido)
+    auto* bloqueEdad = new QWidget(gridPersonalesWidget);
+    bloqueEdad->setObjectName("bloqueEdad");
+    bloqueEdad->setStyleSheet("background: transparent;");
+    auto* layEdad = new QVBoxLayout(bloqueEdad);
+    layEdad->setContentsMargins(0, 0, 0, 0);
+    layEdad->setSpacing(6);
+    auto* lblEdad = new QLabel("Edad:", bloqueEdad);
+    lblEdad->setStyleSheet("font-weight: 700; color: #1E293B; background: transparent;");
+    spinEdad = new QSpinBox(bloqueEdad);
+    spinEdad->setRange(0, 120);
+    spinEdad->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+    spinEdad->setAutoFillBackground(true);
+    spinEdad->setStyleSheet(
+        "QSpinBox { background-color: #FFFFFF; color: #0F172A; border: 1.5px solid #CBD5E1; border-radius: 10px; padding: 8px 12px; }"
+        "QSpinBox:focus { border: 1.5px solid #0D9488; }");
+    layEdad->addWidget(lblEdad);
+    layEdad->addWidget(spinEdad);
 
-    formPersonales->addRow(lblSexo, contenedorSexo);
-    formPersonales->addRow(lblEdad, spinEdad);
-    formPersonales->addRow(lblNombre, txtNombre);
-    formPersonales->addRow(lblApellido, txtApellido);
-    layoutPersonales->addWidget(formPersonalesWidget);
+    // Bloque Nombre
+    auto* bloqueNombre = new QWidget(gridPersonalesWidget);
+    bloqueNombre->setObjectName("bloqueNombre");
+    bloqueNombre->setStyleSheet("background: transparent;");
+    auto* layNombre = new QVBoxLayout(bloqueNombre);
+    layNombre->setContentsMargins(0, 0, 0, 0);
+    layNombre->setSpacing(6);
+    auto* lblNombre = new QLabel("Nombre:", bloqueNombre);
+    lblNombre->setStyleSheet("font-weight: 700; color: #1E293B; background: transparent;");
+    txtNombre = new QLineEdit(bloqueNombre);
+    txtNombre->setPlaceholderText("Ingrese el nombre");
+    txtNombre->setAutoFillBackground(true);
+    txtNombre->setStyleSheet(
+        "QLineEdit { background-color: #FFFFFF; color: #0F172A; border: 1.5px solid #CBD5E1; border-radius: 10px; padding: 8px 12px; }"
+        "QLineEdit:focus { border: 1.5px solid #0D9488; }");
+    layNombre->addWidget(lblNombre);
+    layNombre->addWidget(txtNombre);
+
+    // Bloque Apellido
+    auto* bloqueApellido = new QWidget(gridPersonalesWidget);
+    bloqueApellido->setObjectName("bloqueApellido");
+    bloqueApellido->setStyleSheet("background: transparent;");
+    auto* layApellido = new QVBoxLayout(bloqueApellido);
+    layApellido->setContentsMargins(0, 0, 0, 0);
+    layApellido->setSpacing(6);
+    auto* lblApellido = new QLabel("Apellido:", bloqueApellido);
+    lblApellido->setStyleSheet("font-weight: 700; color: #1E293B; background: transparent;");
+    txtApellido = new QLineEdit(bloqueApellido);
+    txtApellido->setPlaceholderText("Ingrese el apellido");
+    txtApellido->setAutoFillBackground(true);
+    txtApellido->setStyleSheet(
+        "QLineEdit { background-color: #FFFFFF; color: #0F172A; border: 1.5px solid #CBD5E1; border-radius: 10px; padding: 8px 12px; }"
+        "QLineEdit:focus { border: 1.5px solid #0D9488; }");
+    layApellido->addWidget(lblApellido);
+    layApellido->addWidget(txtApellido);
+
+    // Posición inicial escritorio (2 columnas simétricas 50% / 50%)
+    gridPersonales->addWidget(bloqueSexo, 0, 0);
+    gridPersonales->addWidget(bloqueEdad, 0, 1);
+    gridPersonales->addWidget(bloqueNombre, 1, 0);
+    gridPersonales->addWidget(bloqueApellido, 1, 1);
+    gridPersonales->setColumnStretch(0, 1);
+    gridPersonales->setColumnStretch(1, 1);
+
+    layoutPersonales->addWidget(gridPersonalesWidget);
     layoutContenido->addWidget(cajaPersonales);
 
+    // 3. Ubicación de la emergencia (3 columnas en una fila: Buscador + Buscar + Detectar ubicación)
     auto [cajaUbicacion, layoutUbicacion] = crearSeccion("Ubicación de la emergencia", "cajaUbicacion");
 
     txtUbicacion = new QLineEdit(cajaUbicacion);
     txtUbicacion->setVisible(false);
 
-    btnUbicacion = new QPushButton("Detectar mi ubicación actual", cajaUbicacion);
-    btnUbicacion->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
-    layoutUbicacion->addWidget(btnUbicacion);
-
     mapaSelector = new MapaSelectorWidget(cajaUbicacion);
     mapaSelector->setMinimumHeight(300);
+
+    auto* barraUbicacion3Col = new QWidget(cajaUbicacion);
+    barraUbicacion3Col->setObjectName("barraUbicacion3Col");
+    barraUbicacion3Col->setStyleSheet("background: transparent;");
+    auto* filaUbicacion = new QBoxLayout(QBoxLayout::LeftToRight, barraUbicacion3Col);
+    filaUbicacion->setObjectName("filaUbicacion3Col");
+    filaUbicacion->setContentsMargins(0, 0, 0, 0);
+    filaUbicacion->setSpacing(10);
+
+    btnUbicacion = new QPushButton("Detectar ubicación", barraUbicacion3Col);
+    btnUbicacion->setIcon(QIcon(":/resources/location.png"));
+    btnUbicacion->setIconSize(QSize(18, 18));
+    btnUbicacion->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
+
+    // Extraer el buscador y botón Buscar de MapaSelectorWidget para alinearlos en las 3 columnas exactas
+    QLineEdit* buscadorMapa = mapaSelector->findChild<QLineEdit*>();
+    QPushButton* btnBuscarMapa = nullptr;
+    for (auto* btn : mapaSelector->findChildren<QPushButton*>()) {
+        if (btn->text().contains("Buscar", Qt::CaseInsensitive)) {
+            btnBuscarMapa = btn;
+            break;
+        }
+    }
+
+    if (buscadorMapa != nullptr && btnBuscarMapa != nullptr) {
+        buscadorMapa->setParent(barraUbicacion3Col);
+        buscadorMapa->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+        btnBuscarMapa->setParent(barraUbicacion3Col);
+        btnBuscarMapa->setIcon(QIcon(":/resources/search.png"));
+        btnBuscarMapa->setIconSize(QSize(18, 18));
+        btnBuscarMapa->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
+
+        filaUbicacion->addWidget(buscadorMapa, 1);   // Columna 1: Buscador (expansible)
+        filaUbicacion->addWidget(btnBuscarMapa, 0);  // Columna 2: Botón Buscar + icono
+        filaUbicacion->addWidget(btnUbicacion, 0);   // Columna 3: Botón Detectar ubicación + icono
+    } else {
+        filaUbicacion->addWidget(btnUbicacion, 1);
+    }
+
+    layoutUbicacion->addWidget(barraUbicacion3Col);
     layoutUbicacion->addWidget(mapaSelector, 1);
 
     lblCoordenadas = new QLabel(QString(), cajaUbicacion);
@@ -316,6 +388,7 @@ void FormularioPacienteWidget::configurarUI() {
     lblUbicacionEstado->setVisible(false);
     layoutContenido->addWidget(cajaUbicacion);
 
+    // 4. Paso 1 - Factores de Riesgo
     auto [cajaRiesgos, layoutRiesgos] = crearSeccion("Paso 1 - Factores de Riesgo", "cajaRiesgos");
     auto* contenedorRiesgos = new QWidget(cajaRiesgos);
     contenedorRiesgos->setStyleSheet("background: transparent;");
@@ -337,6 +410,7 @@ void FormularioPacienteWidget::configurarUI() {
     layoutRiesgos->addWidget(contenedorRiesgos);
     layoutContenido->addWidget(cajaRiesgos);
 
+    // 5. Paso 2 - Área y Síntomas (Jerárquico)
     auto [cajaClinico, layoutClinico] = crearSeccion("Paso 2 - Área y Síntomas", "cajaClinico");
 
     widgetCategorias = new QWidget(cajaClinico);
@@ -423,13 +497,11 @@ void FormularioPacienteWidget::configurarUI() {
     connect(btnVolver, &QPushButton::clicked, this, &FormularioPacienteWidget::volverAlMain);
     connect(btnEvaluar, &QPushButton::clicked, this, &FormularioPacienteWidget::enviarFormulario);
 
-    for (QWidget* campo : {static_cast<QWidget*>(spinEdad),
-                           static_cast<QWidget*>(txtNombre),
+    for (QWidget* campo : {static_cast<QWidget*>(txtNombre),
                            static_cast<QWidget*>(txtApellido)}) {
         campo->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
     }
-    for (QWidget* boton : {static_cast<QWidget*>(btnUbicacion),
-                           static_cast<QWidget*>(btnVolver),
+    for (QWidget* boton : {static_cast<QWidget*>(btnVolver),
                            static_cast<QWidget*>(btnEvaluar),
                            static_cast<QWidget*>(btnCambiarCategoria)}) {
         if (boton != nullptr) {
@@ -453,14 +525,61 @@ void FormularioPacienteWidget::resizeEvent(QResizeEvent* event) {
         scroll->setVerticalScrollBarPolicy(esMovil ? Qt::ScrollBarAlwaysOff
                                                    : Qt::ScrollBarAsNeeded);
     }
-    for (auto* formulario : findChildren<QFormLayout*>()) {
-        formulario->setRowWrapPolicy(esMovil ? QFormLayout::WrapAllRows : QFormLayout::DontWrapRows);
-        formulario->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
-        formulario->setLabelAlignment(Qt::AlignLeft);
+
+    // Reorganizar grid de Datos Personales entre 2 columnas (PC) y 1 columna (móvil)
+    if (auto* gridPersonales = findChild<QGridLayout*>("gridPersonales")) {
+        auto* bloqueSexo = findChild<QWidget*>("bloqueSexo");
+        auto* bloqueEdad = findChild<QWidget*>("bloqueEdad");
+        auto* bloqueNombre = findChild<QWidget*>("bloqueNombre");
+        auto* bloqueApellido = findChild<QWidget*>("bloqueApellido");
+        if (bloqueSexo && bloqueEdad && bloqueNombre && bloqueApellido) {
+            gridPersonales->removeWidget(bloqueSexo);
+            gridPersonales->removeWidget(bloqueEdad);
+            gridPersonales->removeWidget(bloqueNombre);
+            gridPersonales->removeWidget(bloqueApellido);
+
+            if (esMovil) {
+                gridPersonales->addWidget(bloqueSexo, 0, 0);
+                gridPersonales->addWidget(bloqueEdad, 1, 0);
+                gridPersonales->addWidget(bloqueNombre, 2, 0);
+                gridPersonales->addWidget(bloqueApellido, 3, 0);
+                gridPersonales->setColumnStretch(0, 1);
+                gridPersonales->setColumnStretch(1, 0);
+            } else {
+                gridPersonales->addWidget(bloqueSexo, 0, 0);
+                gridPersonales->addWidget(bloqueEdad, 0, 1);
+                gridPersonales->addWidget(bloqueNombre, 1, 0);
+                gridPersonales->addWidget(bloqueApellido, 1, 1);
+                gridPersonales->setColumnStretch(0, 1);
+                gridPersonales->setColumnStretch(1, 1);
+            }
+        }
     }
+
+    // Responsividad en barra de ubicación (3 columnas en PC, apilado justificado en móvil)
+    if (auto* filaUbic = findChild<QBoxLayout*>("filaUbicacion3Col")) {
+        filaUbic->setDirection(esMovil ? QBoxLayout::TopToBottom : QBoxLayout::LeftToRight);
+        for (int i = 0; i < filaUbic->count(); ++i) {
+            if (QWidget* w = filaUbic->itemAt(i)->widget()) {
+                if (!qobject_cast<QLineEdit*>(w)) {
+                    w->setSizePolicy(esMovil ? QSizePolicy::Expanding : QSizePolicy::Preferred,
+                                     QSizePolicy::Fixed);
+                }
+            }
+        }
+    }
+
+    // Justificar y centrar chips en pantallas pequeñas para evitar huecos disparejos
+    for (auto* chip : findChildren<QPushButton*>()) {
+        if (chip->property("selector").toBool()) {
+            chip->setSizePolicy(esMovil ? QSizePolicy::Expanding : QSizePolicy::Preferred,
+                                QSizePolicy::Fixed);
+        }
+    }
+
     if (layoutContenido != nullptr) {
-        layoutContenido->setContentsMargins(esMovil ? 16 : 24, 16, esMovil ? 16 : 24, 16);
-        layoutContenido->setSpacing(esMovil ? 10 : 14);
+        layoutContenido->setContentsMargins(esMovil ? 14 : 24, 16, esMovil ? 14 : 24, 16);
+        layoutContenido->setSpacing(esMovil ? 12 : 14);
     }
     const QBoxLayout::Direction direccion =
         esMovil ? QBoxLayout::TopToBottom : QBoxLayout::LeftToRight;
@@ -928,10 +1047,10 @@ void FormularioPacienteWidget::enviarFormulario() {
     datos["longitud"] = lngPaciente;
     datos["source"] = "SYSTEM";
     datos["created_at"] = QDateTime::currentDateTimeUtc().toString(Qt::ISODate);
-    datos["created_at"] = QDateTime::currentDateTimeUtc().toString(Qt::ISODate);
 
     setEnviando(true);
     emit pacienteListo(datos);
+
     // --- Ventana modal estilo TriageMe con fondo oscurecido ---
     QString colorBadge = "#2563EB";
     QString textoBadge = "NIVEL V - NO URGENTE";
@@ -1264,7 +1383,6 @@ void FormularioPacienteWidget::enviarFormulario() {
         return;
     }
 }
-
 
 void FormularioPacienteWidget::aplicarEstilos() {
     setObjectName("FormularioPacienteWidget");
