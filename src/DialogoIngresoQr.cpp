@@ -1,38 +1,65 @@
 #include "DialogoIngresoQr.hpp"
-#include <QVBoxLayout>
-#include <QFormLayout>
+#include "UiResponsive.hpp"
+
+#include <QCoreApplication>
 #include <QFileDialog>
+#include <QFormLayout>
+#include <QFrame>
+#include <QIcon>
 #include <QMessageBox>
+#ifdef Q_OS_ANDROID
+#include <QPermissions>
+#endif
+#include <QResizeEvent>
+#include <QScrollArea>
+#include <QVBoxLayout>
+
 #include <QMediaDevices>
-#include <QImage>
-#include <QDebug>
-#include <zbar.h>
 
 DialogoIngresoQr::DialogoIngresoQr(QWidget* parent) 
     : QDialog(parent), camera(nullptr), captureSession(nullptr), imageCapture(nullptr), captureTimer(nullptr), qrLeido(false) {
     setWindowTitle("Ingreso de Paciente");
-    setMinimumSize(400, 650);
+    setMinimumSize(0, 0);
+    setSizeGripEnabled(true);
 
-    auto* layout = new QVBoxLayout(this);
+    auto* layoutPrincipal = new QVBoxLayout(this);
+    layoutPrincipal->setContentsMargins(12, 12, 12, 12);
+    layoutPrincipal->setSpacing(10);
+
+    auto* scrollContenido = new QScrollArea(this);
+    scrollContenido->setObjectName("scrollIngresoQr");
+    scrollContenido->setWidgetResizable(true);
+    scrollContenido->setFrameShape(QFrame::NoFrame);
+    UiResponsive::configurarScroll(scrollContenido, UiResponsive::esModoMovil(this));
+
+    auto* contenido = new QWidget();
+    contenido->setObjectName("contenidoIngresoQr");
+    auto* layout = new QVBoxLayout(contenido);
+    layout->setContentsMargins(0, 0, 0, 0);
+    layout->setSpacing(10);
 
     // 1. Cámara (Label para mostrar las capturas)
-    videoLabel = new QLabel("Iniciando cámara...", this);
+    videoLabel = new QLabel("Iniciando cámara...", contenido);
     videoLabel->setAlignment(Qt::AlignCenter);
-    videoLabel->setMinimumHeight(250);
+    videoLabel->setMinimumHeight(180);
+    videoLabel->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
     videoLabel->setStyleSheet("background-color: #1E293B; color: white; border-radius: 10px; border: 2px solid #18B5A7;");
     layout->addWidget(videoLabel);
 
     // 2. Botón Foto (Fallback)
-    btnEscanearFoto = new QPushButton("📷 Cargar desde foto", this);
+    btnEscanearFoto = new QPushButton("Cargar desde foto", contenido);
+    btnEscanearFoto->setIcon(QIcon(":/resources/scan_icon.png"));
+    btnEscanearFoto->setIconSize(QSize(18, 18));
     btnEscanearFoto->setStyleSheet("padding: 8px; font-weight: bold; background-color: #E2E8F0; border-radius: 6px;");
     connect(btnEscanearFoto, &QPushButton::clicked, this, &DialogoIngresoQr::seleccionarImagenQr);
     layout->addWidget(btnEscanearFoto);
 
     // 3. Formulario
     auto* form = new QFormLayout();
-    txtCedula = new QLineEdit(this);
-    txtNombre = new QLineEdit(this);
-    txtApellido = new QLineEdit(this);
+    form->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
+    txtCedula = new QLineEdit(contenido);
+    txtNombre = new QLineEdit(contenido);
+    txtApellido = new QLineEdit(contenido);
     
     txtNombre->setReadOnly(true);
     txtApellido->setReadOnly(true);
@@ -43,68 +70,85 @@ DialogoIngresoQr::DialogoIngresoQr(QWidget* parent)
     layout->addLayout(form);
 
     // 4. Info Clínica
-    lblInfoClinica = new QLabel(this);
+    lblInfoClinica = new QLabel(contenido);
     lblInfoClinica->setWordWrap(true);
     lblInfoClinica->setStyleSheet("background-color: #D1FAE5; color: #065F46; padding: 10px; border-radius: 6px; font-weight: bold;");
     lblInfoClinica->hide();
     layout->addWidget(lblInfoClinica);
 
-    // 5. Botón Aceptar
+    scrollContenido->setWidget(contenido);
+    layoutPrincipal->addWidget(scrollContenido, 1);
+
+    // 5. Botón Aceptar (fijo, fuera del scroll)
     btnAceptar = new QPushButton("Ingresar al Centro (Escanee el QR primero)", this);
     btnAceptar->setEnabled(false);
     btnAceptar->setStyleSheet("background-color: #9CA3AF; color: white; font-weight: bold; padding: 10px; border-radius: 6px;");
     connect(btnAceptar, &QPushButton::clicked, this, &DialogoIngresoQr::validarYaceptar);
-    layout->addWidget(btnAceptar);
+    layoutPrincipal->addWidget(btnAceptar);
 
     scanner = new QrScannerWidget(this);
 
-    // Iniciar Cámara con capturas periódicas (Evita el crash de WSL)
-    QList<QCameraDevice> cameras = QMediaDevices::videoInputs();
-    if (!cameras.isEmpty()) {
-        camera = new QCamera(cameras.first(), this);
-        captureSession = new QMediaCaptureSession(this);
-        captureSession->setCamera(camera);
-        
-        imageCapture = new QImageCapture(this);
-        captureSession->setImageCapture(imageCapture);
-
-        // Conectar la señal que se emite cada vez que se toma una foto
-        connect(imageCapture, &QImageCapture::imageCaptured, this, [this](int id, const QImage& preview) {
-            if (qrLeido) return;
-
-            // Mostrar la foto en el label
-            videoLabel->setPixmap(QPixmap::fromImage(preview).scaled(videoLabel->size(), Qt::KeepAspectRatio, Qt::SmoothTransformation));
-
-            // Procesar con ZBar de forma segura
-            QImage gray = preview.convertToFormat(QImage::Format_Grayscale8);
-            if (gray.isNull() || gray.width() == 0 || gray.height() == 0 || !gray.bits()) return;
-
-            zbar::ImageScanner zScanner;
-            zScanner.set_config(zbar::ZBAR_NONE, zbar::ZBAR_CFG_ENABLE, 1);
-            zbar::Image zbarImage(gray.width(), gray.height(), "Y800", gray.bits(), gray.sizeInBytes());
-            
-            if (zScanner.scan(zbarImage) > 0) {
-                for (zbar::Image::SymbolIterator symbol = zbarImage.symbol_begin(); symbol != zbarImage.symbol_end(); ++symbol) {
-                    if (symbol->get_type() == zbar::ZBAR_QRCODE) {
-                        procesarDatosQr(QString::fromStdString(symbol->get_data()));
-                    }
-                }
-            }
-        });
-
-        // Temporizador que toma una foto cada 500ms
-        captureTimer = new QTimer(this);
-        connect(captureTimer, &QTimer::timeout, this, [this]() {
-            if (!qrLeido && camera->isActive()) {
-                imageCapture->capture();
-            }
-        });
-
-        camera->start();
-        captureTimer->start(500);
-    } else {
-        videoLabel->setText("No se detectó cámara.\nUse 'Cargar desde foto'.");
+    // En Android el permiso de cámara se solicita antes de abrir el dispositivo.
+#ifdef Q_OS_ANDROID
+    QCoreApplication* app = QCoreApplication::instance();
+    if (app != nullptr) {
+        app->requestPermission(QCameraPermission(), this,
+                               [this](const QPermission& permiso) {
+                                   if (permiso.status() == Qt::PermissionStatus::Granted) {
+                                       configurarCamara();
+                                   } else {
+                                       videoLabel->setText(
+                                           "Permiso de cámara denegado.\n"
+                                           "Use 'Cargar desde foto'.");
+                                   }
+                               });
     }
+#else
+    configurarCamara();
+#endif
+
+    UiResponsive::ajustarDialogo(this, QSize(440, 680), parent);
+}
+
+void DialogoIngresoQr::configurarCamara() {
+    QList<QCameraDevice> cameras = QMediaDevices::videoInputs();
+    if (cameras.isEmpty()) {
+        videoLabel->setText("No se detectó cámara.\nUse 'Cargar desde foto'.");
+        return;
+    }
+
+    camera = new QCamera(cameras.first(), this);
+    captureSession = new QMediaCaptureSession(this);
+    captureSession->setCamera(camera);
+
+    imageCapture = new QImageCapture(this);
+    captureSession->setImageCapture(imageCapture);
+
+    // Conectar la señal que se emite cada vez que se toma una foto
+    connect(imageCapture, &QImageCapture::imageCaptured, this, [this](int id, const QImage& preview) {
+        Q_UNUSED(id)
+        if (qrLeido) return;
+
+        // Mostrar la foto en el label
+        videoLabel->setPixmap(QPixmap::fromImage(preview).scaled(
+            videoLabel->size(), Qt::KeepAspectRatio, Qt::SmoothTransformation));
+
+        const QString datos = scanner->scanImage(preview);
+        if (!datos.isEmpty()) {
+            procesarDatosQr(datos);
+        }
+    });
+
+    // Temporizador que toma una foto cada 500ms
+    captureTimer = new QTimer(this);
+    connect(captureTimer, &QTimer::timeout, this, [this]() {
+        if (!qrLeido && camera->isActive()) {
+            imageCapture->capture();
+        }
+    });
+
+    camera->start();
+    captureTimer->start(500);
 }
 
 void DialogoIngresoQr::procesarDatosQr(const QString& data) {
@@ -178,6 +222,22 @@ void DialogoIngresoQr::validarYaceptar() {
         return;
     }
     accept();
+}
+
+void DialogoIngresoQr::resizeEvent(QResizeEvent* event) {
+    QDialog::resizeEvent(event);
+
+    const bool movil = UiResponsive::esModoMovil(this);
+    if (auto* scroll = findChild<QScrollArea*>("scrollIngresoQr")) {
+        UiResponsive::configurarScroll(scroll, movil);
+    }
+    if (auto* form = findChild<QFormLayout*>()) {
+        form->setRowWrapPolicy(movil ? QFormLayout::WrapAllRows
+                                     : QFormLayout::DontWrapRows);
+    }
+    if (videoLabel != nullptr) {
+        videoLabel->setMinimumHeight(movil ? 160 : 220);
+    }
 }
 
 QString DialogoIngresoQr::cedula() const { return txtCedula->text().trimmed(); }

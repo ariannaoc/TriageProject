@@ -1,6 +1,8 @@
 #include "DialogoIngresoPaciente.hpp"
+#include "UiResponsive.hpp"
 
 #include <QFormLayout>
+#include <QFrame>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QLineEdit>
@@ -8,6 +10,8 @@
 #include <QPushButton>
 #include <QRegularExpression>
 #include <QRegularExpressionValidator>
+#include <QResizeEvent>
+#include <QScrollArea>
 #include <QVBoxLayout>
 
 namespace {
@@ -34,42 +38,58 @@ DialogoIngresoPaciente::DialogoIngresoPaciente(const QString& cedula,
     setObjectName("dialogoIngreso");
     setWindowTitle("Confirmar ingreso de paciente");
     setModal(true);
-    setMinimumWidth(440);
+    setMinimumSize(0, 0);
+    setSizeGripEnabled(true);
 
     auto* layoutPrincipal = new QVBoxLayout(this);
-    layoutPrincipal->setContentsMargins(24, 24, 24, 24);
-    layoutPrincipal->setSpacing(16);
+    layoutPrincipal->setContentsMargins(12, 12, 12, 12);
+    layoutPrincipal->setSpacing(10);
 
-    auto* titulo = new QLabel("Ingreso de paciente", this);
+    auto* scroll = new QScrollArea(this);
+    scroll->setObjectName("scrollIngresoPaciente");
+    scroll->setWidgetResizable(true);
+    scroll->setFrameShape(QFrame::NoFrame);
+    UiResponsive::configurarScroll(scroll, UiResponsive::esModoMovil(this));
+
+    auto* contenido = new QWidget();
+    auto* layoutContenido = new QVBoxLayout(contenido);
+    layoutContenido->setContentsMargins(0, 0, 0, 0);
+    layoutContenido->setSpacing(14);
+
+    auto* titulo = new QLabel("Ingreso de paciente", contenido);
     titulo->setObjectName("tituloFormulario");
     auto* subtitulo = new QLabel(
-        "Verifica o corrige los datos antes de confirmar el ingreso en el centro.", this);
+        "Verifica o corrige los datos antes de confirmar el ingreso en el centro.", contenido);
     subtitulo->setObjectName("subtituloLogin");
     subtitulo->setWordWrap(true);
-    layoutPrincipal->addWidget(titulo);
-    layoutPrincipal->addWidget(subtitulo);
+    layoutContenido->addWidget(titulo);
+    layoutContenido->addWidget(subtitulo);
 
     auto* formulario = new QFormLayout();
     formulario->setSpacing(12);
     formulario->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
+    formulario->setRowWrapPolicy(QFormLayout::DontWrapRows);
 
     // La cédula solo admite dígitos; si venía con prefijo (por ejemplo
     // "V-28456123") se conservan únicamente los dígitos.
-    campoCedula = new QLineEdit(soloDigitos(cedula), this);
-    campoCedula->setPlaceholderText("030680380");
+    campoCedula = new QLineEdit(soloDigitos(cedula), contenido);
+    campoCedula->setPlaceholderText("099999999");
     campoCedula->setValidator(new QRegularExpressionValidator(
         QRegularExpression("^[0-9]+$"), campoCedula));
 
-    campoNombre = new QLineEdit(nombre, this);
+    campoNombre = new QLineEdit(nombre, contenido);
     campoNombre->setPlaceholderText("Nombre");
 
-    campoApellido = new QLineEdit(apellido, this);
+    campoApellido = new QLineEdit(apellido, contenido);
     campoApellido->setPlaceholderText("Apellido");
 
     formulario->addRow("Cédula", campoCedula);
     formulario->addRow("Nombre", campoNombre);
     formulario->addRow("Apellido", campoApellido);
-    layoutPrincipal->addLayout(formulario);
+    layoutContenido->addLayout(formulario);
+
+    scroll->setWidget(contenido);
+    layoutPrincipal->addWidget(scroll, 1);
 
     auto* botones = new QHBoxLayout();
     botones->setSpacing(12);
@@ -85,7 +105,21 @@ DialogoIngresoPaciente::DialogoIngresoPaciente(const QString& cedula,
     connect(btnCancelar, &QPushButton::clicked, this, &QDialog::reject);
     connect(btnConfirmar, &QPushButton::clicked, this, &DialogoIngresoPaciente::accept);
 
+    UiResponsive::ajustarDialogo(this, QSize(440, 360), parent);
     campoCedula->setFocus();
+}
+
+void DialogoIngresoPaciente::resizeEvent(QResizeEvent* event) {
+    QDialog::resizeEvent(event);
+
+    const bool movil = UiResponsive::esModoMovil(this);
+    if (auto* scroll = findChild<QScrollArea*>("scrollIngresoPaciente")) {
+        UiResponsive::configurarScroll(scroll, movil);
+    }
+    if (auto* formulario = findChild<QFormLayout*>()) {
+        formulario->setRowWrapPolicy(movil ? QFormLayout::WrapAllRows
+                                           : QFormLayout::DontWrapRows);
+    }
 }
 
 QString DialogoIngresoPaciente::cedula() const {

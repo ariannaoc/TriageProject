@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(TriageProject LANGUAGES CXX)
+project(TriageProject LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -11,16 +11,19 @@ set(CMAKE_AUTORCC ON)
 set(CMAKE_AUTOUIC ON)
 
 # Buscar librerias
-option(TRIAGE_ENABLE_QR "Habilitar funciones QR en escritorio" ON)
+option(TRIAGE_ENABLE_QR "Habilitar funciones QR en escritorio y Android" ON)
 find_package(Designar REQUIRED)
 find_package(Qt6 REQUIRED COMPONENTS Widgets Sql Network)
 find_package(Qt6 QUIET COMPONENTS Positioning)
+if(TRIAGE_ENABLE_QR)
+    find_package(Qt6 REQUIRED COMPONENTS Multimedia)
+    include_directories(include/libs)
+endif()
 if(NOT ANDROID)
     find_package(SQLite3 REQUIRED)
     if(TRIAGE_ENABLE_QR)
         find_package(PkgConfig REQUIRED)
         pkg_check_modules(ZBAR REQUIRED IMPORTED_TARGET zbar)
-        find_package(Qt6 REQUIRED COMPONENTS Multimedia)
     endif()
 endif()
 if(NOT ANDROID)
@@ -65,6 +68,7 @@ qt_add_executable(TriageProject
     include/FormularioPacienteWidget.hpp
     include/FlowLayout.hpp
     include/MapaSelectorWidget.hpp
+    include/UiResponsive.hpp
     include/ApiClient.hpp
     include/ModelosApi.hpp
     include/BarraOcupacionWidget.hpp
@@ -82,24 +86,35 @@ target_link_libraries(TriageProject PRIVATE
     Qt6::Network
 )
 
-if(NOT ANDROID AND TRIAGE_ENABLE_QR)
-    include_directories(include/libs)
+if(TRIAGE_ENABLE_QR)
     target_sources(TriageProject PRIVATE
         src/QrScannerWidget.cpp
         src/DialogoIngresoQr.cpp
         src/QrPacienteWidget.cpp
         src/WidgetQr.cpp
+        include/libs/qrcodegen.cpp
         include/QrScannerWidget.hpp
         include/DialogoIngresoQr.hpp
         include/QrPacienteWidget.hpp
         include/WidgetQr.hpp
     )
     target_compile_definitions(TriageProject PRIVATE HAVE_QR_FEATURES)
-    target_link_libraries(TriageProject PRIVATE
-        PkgConfig::ZBAR
-        qrencode
-        Qt6::Multimedia
-    )
+    target_link_libraries(TriageProject PRIVATE Qt6::Multimedia)
+
+    if(ANDROID)
+        # quirc: decodificador QR portable y sin dependencias externas.
+        target_sources(TriageProject PRIVATE
+            third_party/quirc/quirc.c
+            third_party/quirc/decode.c
+            third_party/quirc/identify.c
+            third_party/quirc/version_db.c
+        )
+        target_include_directories(TriageProject PRIVATE third_party/quirc)
+        target_compile_definitions(TriageProject PRIVATE HAVE_QUIRC)
+    else()
+        target_compile_definitions(TriageProject PRIVATE HAVE_ZBAR)
+        target_link_libraries(TriageProject PRIVATE PkgConfig::ZBAR)
+    endif()
 endif()
 
 set(TRIAGE_API_URL "http://127.0.0.1:8081" CACHE STRING "URL base del API")

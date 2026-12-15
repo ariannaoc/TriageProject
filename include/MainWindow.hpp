@@ -60,6 +60,9 @@ private:
     BarraOcupacionWidget* barraOcupacion;
     QPushButton* btnActualizarPendientes;
     QPushButton* btnVerTodosKpis;
+#ifdef HAVE_QR_FEATURES
+    QPushButton* btnEscanearQr = nullptr;
+#endif
 
     // Tarjetas de resumen
     QLabel* lblKpiPendientes;
@@ -68,7 +71,7 @@ private:
     QLabel* lblKpiUrgencia;
 
     // Gestión de pacientes
-    QTableWidget* tablaPendientes;
+    QTableWidget* tablaPendientes = nullptr;
     QButtonGroup* grupoFiltro = nullptr;
     static constexpr int columnaAcciones = 8;
     QVector<FilaPaciente> filasPacientes;

@@ -2,15 +2,34 @@
 
 #include <QPainter>
 #include <QPaintEvent>
-#include <QCryptographicHash>
-#include <QDateTime>
-#include <QDebug>
+#include <QSizePolicy>
 
-#include <qrencode.h>
+#include "libs/qrcodegen.hpp"
 
 QrPacienteWidget::QrPacienteWidget(QWidget* parent) : QWidget(parent)
 {
-    setMinimumSize(200, 200);
+    setMinimumSize(180, 180);
+    setMaximumSize(420, 420);
+    QSizePolicy politica(QSizePolicy::Expanding, QSizePolicy::Preferred);
+    politica.setHeightForWidth(true);
+    setSizePolicy(politica);
+    setAttribute(Qt::WA_StyledBackground, true);
+    setStyleSheet("background-color: white;");
+}
+
+QSize QrPacienteWidget::sizeHint() const
+{
+    return QSize(280, 280);
+}
+
+bool QrPacienteWidget::hasHeightForWidth() const
+{
+    return true;
+}
+
+int QrPacienteWidget::heightForWidth(int ancho) const
+{
+    return ancho;
 }
 
 void QrPacienteWidget::setDatosPaciente(const QString& nombre, const QString& apellido,
@@ -53,33 +72,33 @@ void QrPacienteWidget::generarQr()
 {
     if (m_payload.isEmpty()) return;
 
-    QRcode* qr = QRcode_encodeString(m_payload.toUtf8().constData(),
-                                     0, QR_ECLEVEL_Q, QR_MODE_8, 1);
+    // qrcodegen es portable y se compila igual en escritorio y Android.
+    const qrcodegen::QrCode qr = qrcodegen::QrCode::encodeText(
+        m_payload.toUtf8().constData(), qrcodegen::QrCode::Ecc::QUARTILE);
 
-    if (!qr) {
-        qWarning() << "Error generando QR";
+    m_modulos = qr.getSize();
+    if (m_modulos <= 0) {
+        m_qrImage = QImage();
         return;
     }
 
-    const int size = qr->width;
-    // CORRECCIÓN: Usar Format_RGB32 en lugar de Format_Mono
-    QImage img(size, size, QImage::Format_RGB32);
-    img.fill(Qt::white);
+    // Garantiza al menos 1 píxel por módulo más la zona de silencio.
+    const int minimo = qBound(180, m_modulos + 8, 360);
+    setMinimumSize(minimo, minimo);
 
-    for (int y = 0; y < size; ++y) {
-        for (int x = 0; x < size; ++x) {
-            // Si el bit está encendido, pintamos de negro
-            if (qr->data[y * size + x] & 0x01) {
+    // Guardamos la matriz nativa (1 píxel por módulo) y escalamos al pintar con
+    // un factor entero para que los módulos queden nítidos y escaneables.
+    QImage img(m_modulos, m_modulos, QImage::Format_RGB32);
+    img.fill(Qt::white);
+    for (int y = 0; y < m_modulos; ++y) {
+        for (int x = 0; x < m_modulos; ++x) {
+            if (qr.getModule(x, y)) {
                 img.setPixel(x, y, qRgb(0, 0, 0));
             }
         }
     }
 
-    // Escalamos la imagen a un tamaño mayor de una vez con FastTransformation
-    // para que los bordes queden perfectamente nítidos (escaneables).
-    m_qrImage = img.scaled(400, 400, Qt::KeepAspectRatio, Qt::FastTransformation);
-    
-    QRcode_free(qr);
+    m_qrImage = img;
 }
 
 QImage QrPacienteWidget::getQrImage() const
@@ -89,18 +108,20 @@ QImage QrPacienteWidget::getQrImage() const
 
 void QrPacienteWidget::paintEvent(QPaintEvent*)
 {
-    if (m_qrImage.isNull()) return;
+    if (m_qrImage.isNull() || m_modulos <= 0) return;
 
     QPainter p(this);
-    // CORRECCIÓN: NO usar Antialiasing para evitar que el QR salga borroso
+    // Sin antialiasing: los módulos deben quedar con bordes rectos.
+    p.setRenderHint(QPainter::SmoothPixmapTransform, false);
+    p.fillRect(rect(), Qt::white);
 
-    const int margin = 20;
-    const int side = qMin(width(), height()) - 2 * margin;
-    if (side <= 0) return;
+    const int quietZone = 4;  // módulos blancos exigidos alrededor del QR
+    const int disponible = qMin(width(), height());
+    const int escala = qMax(1, disponible / (m_modulos + quietZone * 2));
+    const int ladoConMargen = (m_modulos + quietZone * 2) * escala;
+    const int origenX = (width() - ladoConMargen) / 2 + quietZone * escala;
+    const int origenY = (height() - ladoConMargen) / 2 + quietZone * escala;
 
-    // Centrar la imagen en el widget
-    int drawX = (width() - m_qrImage.width()) / 2;
-    int drawY = (height() - m_qrImage.height()) / 2;
-    
-    p.drawImage(drawX, drawY, m_qrImage);
+    const QRect destino(origenX, origenY, m_modulos * escala, m_modulos * escala);
+    p.drawImage(destino, m_qrImage);
 }

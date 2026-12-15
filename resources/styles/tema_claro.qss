@@ -141,6 +141,12 @@ QPushButton[primario="true"]:disabled {
     color: #FFFFFF;
 }
 
+QPushButton#btnIngresar,
+QPushButton#btnDarAlta {
+    min-height: 28px;
+    padding: 8px 14px;
+}
+
 QPushButton[selector="true"] {
     background: #FFFFFF;
     color: #0F172A;

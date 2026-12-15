@@ -15,11 +15,16 @@ public:
                           int nivelTriaje);
     QImage getQrImage() const;
 
+    QSize sizeHint() const override;
+    bool hasHeightForWidth() const override;
+    int heightForWidth(int ancho) const override;
+
 protected:
     void paintEvent(QPaintEvent* event) override;
 
 private:
     QString m_payload;
     QImage m_qrImage;
+    int m_modulos = 0;
     void generarQr();
 };

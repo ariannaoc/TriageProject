@@ -1,5 +1,6 @@
 #include "FormularioPacienteWidget.hpp"
 #include "FlowLayout.hpp"
+#include "UiResponsive.hpp"
 #ifdef HAVE_QR_FEATURES
 #include "QrPacienteWidget.hpp"
 #endif
@@ -521,11 +522,9 @@ void FormularioPacienteWidget::resizeEvent(QResizeEvent* event) {
         lblFondo->lower();
     }
 
-    const bool esMovil = width() < 768;
-    if (auto* scroll = findChild<QScrollArea*>("scrollFormulario")) {
-        scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
-        scroll->setVerticalScrollBarPolicy(esMovil ? Qt::ScrollBarAlwaysOff
-                                                   : Qt::ScrollBarAsNeeded);
+    const bool esMovil = UiResponsive::esModoMovil(this);
+    for (auto* scroll : findChildren<QScrollArea*>()) {
+        UiResponsive::configurarScroll(scroll, esMovil);
     }
 
     // Reorganizar grid de Datos Personales entre 2 columnas (PC) y 1 columna (móvil)
@@ -1140,7 +1139,7 @@ void FormularioPacienteWidget::enviarFormulario() {
     auto* modal = new QFrame(overlay);
     modal->setObjectName("modalTriaje");
     modal->setMinimumWidth(0);
-    modal->setMaximumWidth(560);
+    modal->setMaximumWidth(qMin(560, ventanaBase->width() - (esMovil ? 24 : 40)));
     modal->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Maximum);
     modal->setMaximumHeight(qMax(280, ventanaBase->height() - (esMovil ? 24 : 40)));
     modal->setStyleSheet(
@@ -1227,18 +1226,11 @@ void FormularioPacienteWidget::enviarFormulario() {
     auto* lblBadgeNivel = new QLabel(textoBadge, grupoClasif);
     lblBadgeNivel->setAlignment(Qt::AlignCenter);
     lblBadgeNivel->setStyleSheet(QString(
-        "background-color: %1; color: #FFFFFF; border-radius: 17px;"
-        "padding: 7px 16px; font-size: 13px; font-weight: bold;").arg(colorBadge));
+        "background-color: %1; color: #FFFFFF; border-radius: 21px;"
+        "padding: 10px 24px; font-size: 17px; font-weight: bold;").arg(colorBadge));
 
-    auto* lblPuntajeModal = new QLabel(
-        QString("Puntaje: <b>%1</b> / 100 pts").arg(qMin(100, puntaje)), grupoClasif);
-    lblPuntajeModal->setAlignment(Qt::AlignCenter);
-    lblPuntajeModal->setStyleSheet(
-        "background-color: #FFFFFF; color: #1E293B; border: 1px solid #CBD5E1;"
-        "border-radius: 17px; padding: 6px 14px; font-size: 13px;");
-
+    filaPildoras->addStretch();
     filaPildoras->addWidget(lblBadgeNivel);
-    filaPildoras->addWidget(lblPuntajeModal);
     filaPildoras->addStretch();
 
     auto* lblPrioridad = new QLabel(textoPrioridad, grupoClasif);
@@ -1319,6 +1311,7 @@ void FormularioPacienteWidget::enviarFormulario() {
     layoutQr->setAlignment(Qt::AlignCenter);
 
     auto* widgetQr = new QrPacienteWidget(grupoQr);
+    widgetQr->setMaximumSize(360, 360);
 
     QStringList factoresQr;
     for (const std::string& id : idsFactoresActivos) {
@@ -1380,12 +1373,9 @@ void FormularioPacienteWidget::enviarFormulario() {
     auto* scrollCuerpo = new QScrollArea(modal);
     scrollCuerpo->setWidgetResizable(true);
     scrollCuerpo->setFrameShape(QFrame::NoFrame);
-    scrollCuerpo->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
-    scrollCuerpo->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
     scrollCuerpo->setStyleSheet("QScrollArea { background: transparent; border: none; }");
     scrollCuerpo->viewport()->setStyleSheet("background: transparent;");
-    scrollCuerpo->viewport()->setAttribute(Qt::WA_AcceptTouchEvents, true);
-    QScroller::grabGesture(scrollCuerpo->viewport(), QScroller::TouchGesture);
+    UiResponsive::configurarScroll(scrollCuerpo, esMovil);
     scrollCuerpo->setWidget(cuerpo);
     layoutModal->addWidget(scrollCuerpo, 1);
     layoutOverlay->addWidget(modal);

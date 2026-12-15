@@ -9,8 +9,10 @@
 #include "BarraOcupacionWidget.hpp"
 #include "PanelKpi3Widget.hpp"
 #include "PanelKpi7Widget.hpp"
+#include "UiResponsive.hpp"
 
 #include <QAbstractItemView>
+#include <QAbstractScrollArea>
 #include <QApplication>
 #include <QBoxLayout>
 #include <QButtonGroup>
@@ -22,11 +24,14 @@
 #include <QGridLayout>
 #include <QHBoxLayout>
 #include <QHeaderView>
+#include <QIcon>
 #include <QKeyEvent>
 #include <QLabel>
 #include <QMessageBox>
 #include <QMouseEvent>
+#include <QPainter>
 #include <QPalette>
+#include <QPixmap>
 #include <QPushButton>
 #include <QScrollArea>
 #include <QScroller>
@@ -99,6 +104,25 @@ QString resumirSintomas(const QString& sintomas) {
         return sintomas;
     }
     return sintomas.left(67) + "...";
+}
+
+QIcon crearIconoDoble(const QString& rutaA, const QString& rutaB, int lado = 18, int separacion = 4) {
+    const QPixmap pixA(rutaA);
+    const QPixmap pixB(rutaB);
+    if (pixA.isNull() || pixB.isNull()) {
+        return QIcon(pixA.isNull() ? pixB : pixA);
+    }
+
+    QPixmap combinado(lado * 2 + separacion, lado);
+    combinado.fill(Qt::transparent);
+    QPainter painter(&combinado);
+    painter.setRenderHint(QPainter::Antialiasing, true);
+    painter.setRenderHint(QPainter::SmoothPixmapTransform, true);
+    painter.drawPixmap(0, 0, pixA.scaled(lado, lado, Qt::KeepAspectRatio, Qt::SmoothTransformation));
+    painter.drawPixmap(lado + separacion, 0,
+                       pixB.scaled(lado, lado, Qt::KeepAspectRatio, Qt::SmoothTransformation));
+    painter.end();
+    return QIcon(combinado);
 }
 
 }  // namespace
@@ -189,14 +213,22 @@ void MainWindow::resizeEvent(QResizeEvent* event) {
         layoutDashboard->setContentsMargins(margen, margen, margen, margen);
         layoutDashboard->setSpacing(esMovil ? 12 : 16);
     }
+#ifdef HAVE_QR_FEATURES
+    if (btnEscanearQr != nullptr) {
+        btnEscanearQr->setVisible(esMovil);
+    }
+#endif
 
     // En móvil se ocultan las barras laterales de desplazamiento: el gesto
     // táctil (QScroller) sigue funcionando y el contenido gana todo el ancho.
-    const Qt::ScrollBarPolicy politicaVertical =
-        esMovil ? Qt::ScrollBarAlwaysOff : Qt::ScrollBarAsNeeded;
     for (auto* area : findChildren<QScrollArea*>()) {
-        area->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
-        area->setVerticalScrollBarPolicy(politicaVertical);
+        UiResponsive::configurarScroll(area, esMovil);
+    }
+    if (tablaPendientes != nullptr) {
+        UiResponsive::configurarScroll(tablaPendientes, esMovil);
+    }
+    if (auto* overlay = findChild<QWidget*>("overlayModalTriaje")) {
+        overlay->setGeometry(rect());
     }
 }
 
@@ -368,7 +400,10 @@ void MainWindow::configurarVistaDashboardPlaceholder() {
     accionesRapidas->setSpacing(8);
     btnActualizarPendientes = new QPushButton("Actualizar lista", cabecera);
 #ifdef HAVE_QR_FEATURES
-    QPushButton* btnEscanearQr = new QPushButton("📷 Escanear QR", this);
+    btnEscanearQr = new QPushButton("Escanear QR", this);
+    btnEscanearQr->setIcon(QIcon(":/resources/scan_icon.png"));
+    btnEscanearQr->setIconSize(QSize(20, 20));
+    btnEscanearQr->setVisible(UiResponsive::esModoMovil(this));
     connect(btnEscanearQr, &QPushButton::clicked, this, &MainWindow::abrirDialogoQr);
 #endif
     btnActualizarPendientes->setObjectName("btnActualizar");
@@ -457,14 +492,16 @@ void MainWindow::configurarVistaDashboardPlaceholder() {
     tablaPendientes->setHorizontalScrollMode(QAbstractItemView::ScrollPerPixel);
     tablaPendientes->setHorizontalScrollBarPolicy(Qt::ScrollBarAsNeeded);
     tablaPendientes->verticalHeader()->setVisible(false);
-    tablaPendientes->verticalHeader()->setDefaultSectionSize(46);
+    tablaPendientes->verticalHeader()->setDefaultSectionSize(68);
     tablaPendientes->horizontalHeader()->setHighlightSections(false);
-    for (int columna : {0, 3, 4, 5, 7, columnaAcciones}) {
+    for (int columna : {0, 3, 4, 5, 7}) {
         tablaPendientes->horizontalHeader()->setSectionResizeMode(columna, QHeaderView::ResizeToContents);
     }
     for (int columna : {1, 2, 6}) {
         tablaPendientes->horizontalHeader()->setSectionResizeMode(columna, QHeaderView::Stretch);
     }
+    tablaPendientes->horizontalHeader()->setSectionResizeMode(columnaAcciones, QHeaderView::Fixed);
+    tablaPendientes->setColumnWidth(columnaAcciones, 196);
     QPalette paletaTabla = tablaPendientes->palette();
     paletaTabla.setColor(QPalette::AlternateBase, QColor("#F8FAFC"));
     tablaPendientes->setPalette(paletaTabla);
@@ -707,8 +744,8 @@ void MainWindow::reconstruirTablaPacientes() {
 
         auto* contenedor = new QWidget(tablaPendientes);
         auto* botonesFila = new QHBoxLayout(contenedor);
-        botonesFila->setContentsMargins(6, 4, 6, 4);
-        botonesFila->setSpacing(6);
+        botonesFila->setContentsMargins(10, 8, 10, 8);
+        botonesFila->setSpacing(8);
         botonesFila->setAlignment(Qt::AlignCenter);
 
         auto* boton = new QPushButton(ingresado ? "Dar de alta" : "Ingresar", contenedor);
@@ -727,10 +764,14 @@ void MainWindow::reconstruirTablaPacientes() {
 
 #ifdef HAVE_QR_FEATURES
         if (!ingresado) {
-            auto* btnVerQr = new QPushButton("👁️ Ver QR", contenedor);
-            btnVerQr->setStyleSheet("background-color: #0ea5e9; color: white; font-weight: bold; border-radius: 4px; padding: 4px;");
+            auto* btnVerQr = new QPushButton(contenedor);
+            btnVerQr->setIcon(crearIconoDoble(":/resources/eye.png", ":/resources/scan_icon.png"));
+            btnVerQr->setIconSize(QSize(40, 18));
+            btnVerQr->setToolTip("Ver código QR");
+            btnVerQr->setAccessibleName("Ver QR");
+            btnVerQr->setFixedSize(44, 44);
+            btnVerQr->setStyleSheet("background-color: #0ea5e9; border: none; border-radius: 4px; padding: 0px;");
             btnVerQr->setCursor(Qt::PointingHandCursor);
-            btnVerQr->setMinimumHeight(44);
             connect(btnVerQr, &QPushButton::clicked, this, [this, fila]() { mostrarQrPaciente(fila); });
             botonesFila->addWidget(btnVerQr);
         }
@@ -808,13 +849,32 @@ void MainWindow::actualizarBarraOcupacion() {
 void MainWindow::mostrarDialogoKpis() {
     QDialog dialog(this);
     dialog.setWindowTitle("Panel de KPIs");
-    dialog.resize(qMin(920, qMax(320, width() - 40)), qMin(640, qMax(320, height() - 40)));
+    dialog.setSizeGripEnabled(true);
+
+    const bool movil = UiResponsive::esModoMovil(this);
+    UiResponsive::ajustarDialogo(&dialog, QSize(920, 640), this);
 
     auto* layout = new QVBoxLayout(&dialog);
+    layout->setContentsMargins(movil ? 8 : 12, movil ? 8 : 12,
+                               movil ? 8 : 12, movil ? 8 : 12);
+    layout->setSpacing(movil ? 8 : 12);
+
     auto* pestañas = new QTabWidget(&dialog);
     pestañas->setElideMode(Qt::ElideRight);
     pestañas->setUsesScrollButtons(true);
-    layout->addWidget(pestañas);
+    pestañas->setMinimumWidth(0);
+
+    auto agregarPestana = [pestañas, movil](QWidget* contenido,
+                                                  const QString& titulo) {
+        contenido->setMinimumWidth(0);
+        auto* scroll = new QScrollArea(pestañas);
+        scroll->setWidgetResizable(true);
+        scroll->setFrameShape(QFrame::NoFrame);
+        scroll->setMinimumWidth(0);
+        UiResponsive::configurarScroll(scroll, movil);
+        scroll->setWidget(contenido);
+        pestañas->addTab(scroll, titulo);
+    };
 
     auto* resumen = new QWidget(&dialog);
     auto* layoutResumen = new QVBoxLayout(resumen);
@@ -828,11 +888,11 @@ void MainWindow::mostrarDialogoKpis() {
              .arg(lblKpiUrgencia->text()), resumen);
     textoResumen->setWordWrap(true);
     layoutResumen->addWidget(textoResumen);
-    pestañas->addTab(resumen, "Resumen");
+    agregarPestana(resumen, "Resumen");
 
     auto* panelCriticos = new PanelKpi3Widget(&dialog);
     panelCriticos->setPendientes(pendientesActuales);
-    pestañas->addTab(panelCriticos, "Nivel I/II en espera");
+    agregarPestana(panelCriticos, "Nivel I/II en espera");
 
     auto* panelTendencias = new PanelKpi7Widget(centerIdActual, &dialog);
     connect(panelTendencias, &PanelKpi7Widget::solicitarTendencias, &dialog,
@@ -843,8 +903,17 @@ void MainWindow::mostrarDialogoKpis() {
                     panelTendencias->setTendencias(tendencias);
                 }
             });
-    pestañas->addTab(panelTendencias, "Tendencias (histórico)");
+    agregarPestana(panelTendencias, "Tendencias (histórico)");
     api->fetchTrends(centerIdActual, 7);
+
+    // Las tablas internas también reciben gesto táctil en móvil.
+    for (auto* area : dialog.findChildren<QAbstractScrollArea*>()) {
+        if (qobject_cast<QScrollArea*>(area) == nullptr) {
+            UiResponsive::configurarScroll(area, movil);
+        }
+    }
+
+    layout->addWidget(pestañas, 1);
 
     auto* botonCerrar = new QPushButton("Cerrar", &dialog);
     connect(botonCerrar, &QPushButton::clicked, &dialog, &QDialog::accept);
@@ -985,15 +1054,31 @@ void MainWindow::mostrarQrPaciente(int fila)
 
     QDialog dlg(this);
     dlg.setWindowTitle("Código QR del Paciente");
-    dlg.setMinimumWidth(350);
+    dlg.setMinimumSize(0, 0);
+    dlg.setSizeGripEnabled(true);
 
+    const bool movil = UiResponsive::esModoMovil(this);
     auto* layout = new QVBoxLayout(&dlg);
+    layout->setContentsMargins(movil ? 10 : 14, movil ? 10 : 14,
+                               movil ? 10 : 14, movil ? 10 : 14);
+    layout->setSpacing(10);
 
-    auto* titulo = new QLabel(QString("Paciente: %1 %2").arg(p.firstName, p.lastName), &dlg);
-    titulo->setStyleSheet("font-weight: bold; font-size: 14px; margin-bottom: 10px;");
+    auto* scroll = new QScrollArea(&dlg);
+    scroll->setWidgetResizable(true);
+    scroll->setFrameShape(QFrame::NoFrame);
+    UiResponsive::configurarScroll(scroll, movil);
+
+    auto* contenido = new QWidget();
+    auto* layoutContenido = new QVBoxLayout(contenido);
+    layoutContenido->setContentsMargins(0, 0, 0, 0);
+    layoutContenido->setSpacing(10);
+
+    auto* titulo = new QLabel(QString("Paciente: %1 %2").arg(p.firstName, p.lastName), contenido);
+    titulo->setStyleSheet("font-weight: bold; font-size: 14px;");
     titulo->setAlignment(Qt::AlignCenter);
+    titulo->setWordWrap(true);
 
-    auto* qrWidget = new QrPacienteWidget(&dlg);
+    auto* qrWidget = new QrPacienteWidget(contenido);
     qrWidget->setDatosPaciente(
         p.firstName,
         p.lastName,
@@ -1004,14 +1089,19 @@ void MainWindow::mostrarQrPaciente(int fila)
         p.triageLevel
     );
 
+    layoutContenido->addWidget(titulo);
+    layoutContenido->addWidget(qrWidget, 1, Qt::AlignCenter);
+    scroll->setWidget(contenido);
+    layout->addWidget(scroll, 1);
+
     auto* btnCerrar = new QPushButton("Cerrar", &dlg);
+    btnCerrar->setMinimumHeight(44);
     btnCerrar->setStyleSheet("background-color: #18B5A7; color: white; font-weight: bold; padding: 8px; border-radius: 6px;");
     connect(btnCerrar, &QPushButton::clicked, &dlg, &QDialog::accept);
-
-    layout->addWidget(titulo);
-    layout->addWidget(qrWidget);
     layout->addWidget(btnCerrar);
 
+    UiResponsive::ajustarDialogo(&dlg, QSize(440, 620), this);
     dlg.exec();
 }
+
 #endif

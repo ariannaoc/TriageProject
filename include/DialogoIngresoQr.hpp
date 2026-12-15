@@ -9,6 +9,9 @@
 #include <QTimer>
 #include "QrScannerWidget.hpp"
 
+class QFormLayout;
+class QResizeEvent;
+
 class DialogoIngresoQr : public QDialog {
     Q_OBJECT
 public:
@@ -16,6 +19,9 @@ public:
     QString cedula() const;
     QString nombre() const;
     QString apellido() const;
+
+protected:
+    void resizeEvent(QResizeEvent* event) override;
 
 private slots:
     void seleccionarImagenQr();
@@ -37,5 +43,6 @@ private:
     QTimer* captureTimer;
     bool qrLeido;
 
+    void configurarCamara();
     void procesarDatosQr(const QString& data);
 };

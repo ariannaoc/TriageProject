@@ -4,6 +4,7 @@
 #include <QString>
 
 class QLineEdit;
+class QResizeEvent;
 
 /// Diálogo modal para revisar y corregir los datos del paciente antes de
 /// enviar la petición de admisión a la API.
@@ -22,6 +23,9 @@ public:
 
 public slots:
     void accept() override;
+
+protected:
+    void resizeEvent(QResizeEvent* event) override;
 
 private:
     QLineEdit* campoCedula;
