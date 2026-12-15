@@ -1,6 +1,8 @@
 #include "FormularioPacienteWidget.hpp"
 #include "FlowLayout.hpp"
-
+#ifdef HAVE_QR_FEATURES
+#include "QrPacienteWidget.hpp"
+#endif
 #include <QButtonGroup>
 #include <QColor>
 #include <QDateTime>
@@ -1309,6 +1311,35 @@ void FormularioPacienteWidget::enviarFormulario() {
     detallesCentro->addWidget(lblCamas);
     layoutCentro->addLayout(detallesCentro);
     layoutCuerpo->addWidget(grupoCentro);
+
+#ifdef HAVE_QR_FEATURES
+    // Recuadro 3: Código QR de identificación
+    auto* grupoQr = new QGroupBox("Código QR de Identificación", cuerpo);
+    auto* layoutQr = new QVBoxLayout(grupoQr);
+    layoutQr->setAlignment(Qt::AlignCenter);
+
+    auto* widgetQr = new QrPacienteWidget(grupoQr);
+
+    QStringList factoresQr;
+    for (const std::string& id : idsFactoresActivos) {
+        factoresQr.append(QString::fromStdString(id));
+    }
+    const QString areaQr = QString::fromStdString(resTriaje.categoria_ganadora).trimmed();
+    const QString sintomasQr = etiquetasSintomas.join(" | ").trimmed();
+
+    widgetQr->setDatosPaciente(
+        nombre,
+        apellido,
+        edad,
+        factoresQr.isEmpty() ? "Ninguno" : factoresQr.join(", "),
+        areaQr.isEmpty() ? "General" : areaQr,
+        sintomasQr.isEmpty() ? "Ninguno" : sintomasQr,
+        nivel
+    );
+
+    layoutQr->addWidget(widgetQr);
+    layoutCuerpo->addWidget(grupoQr);
+#endif
 
     // Indicación inferior
     auto* lblIndicacion = new QLabel(textoIndicacion, cuerpo);

@@ -11,6 +11,9 @@
 #include "FormularioPacienteWidget.hpp"
 
 class ApiClient;
+#ifdef HAVE_QR_FEATURES
+class DialogoIngresoQr;
+#endif
 class QButtonGroup;
 class QHBoxLayout;
 class QTableWidget;
@@ -102,6 +105,10 @@ private:
     void darAltaFila(int fila);
 
 private slots:
+#ifdef HAVE_QR_FEATURES
+    void mostrarQrPaciente(int fila);
+    void abrirDialogoQr();
+#endif
     void onLoginOk(const SesionCentro& sesion);
     void onCentrosCargados(const QVector<CentroInfo>& centros);
     void onPendientesCargados(int centerId, const QVector<PacienteTemp>& pacientes);

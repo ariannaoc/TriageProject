@@ -11,11 +11,17 @@ set(CMAKE_AUTORCC ON)
 set(CMAKE_AUTOUIC ON)
 
 # Buscar librerias
+option(TRIAGE_ENABLE_QR "Habilitar funciones QR en escritorio" ON)
 find_package(Designar REQUIRED)
 find_package(Qt6 REQUIRED COMPONENTS Widgets Sql Network)
 find_package(Qt6 QUIET COMPONENTS Positioning)
 if(NOT ANDROID)
     find_package(SQLite3 REQUIRED)
+    if(TRIAGE_ENABLE_QR)
+        find_package(PkgConfig REQUIRED)
+        pkg_check_modules(ZBAR REQUIRED IMPORTED_TARGET zbar)
+        find_package(Qt6 REQUIRED COMPONENTS Multimedia)
+    endif()
 endif()
 if(NOT ANDROID)
     find_package(OpenSSL REQUIRED)
@@ -75,6 +81,26 @@ target_link_libraries(TriageProject PRIVATE
     Qt6::Sql
     Qt6::Network
 )
+
+if(NOT ANDROID AND TRIAGE_ENABLE_QR)
+    include_directories(include/libs)
+    target_sources(TriageProject PRIVATE
+        src/QrScannerWidget.cpp
+        src/DialogoIngresoQr.cpp
+        src/QrPacienteWidget.cpp
+        src/WidgetQr.cpp
+        include/QrScannerWidget.hpp
+        include/DialogoIngresoQr.hpp
+        include/QrPacienteWidget.hpp
+        include/WidgetQr.hpp
+    )
+    target_compile_definitions(TriageProject PRIVATE HAVE_QR_FEATURES)
+    target_link_libraries(TriageProject PRIVATE
+        PkgConfig::ZBAR
+        qrencode
+        Qt6::Multimedia
+    )
+endif()
 
 set(TRIAGE_API_URL "http://127.0.0.1:8081" CACHE STRING "URL base del API")
 target_compile_definitions(TriageProject PRIVATE

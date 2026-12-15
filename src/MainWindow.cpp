@@ -1,4 +1,8 @@
 #include "MainWindow.hpp"
+#ifdef HAVE_QR_FEATURES
+#include "DialogoIngresoQr.hpp"
+#include "QrPacienteWidget.hpp"
+#endif
 #include "ApiClient.hpp"
 #include "DialogoIngresoPaciente.hpp"
 #include "VistaMain.hpp"
@@ -363,6 +367,10 @@ void MainWindow::configurarVistaDashboardPlaceholder() {
     auto* accionesRapidas = new FlowLayout();
     accionesRapidas->setSpacing(8);
     btnActualizarPendientes = new QPushButton("Actualizar lista", cabecera);
+#ifdef HAVE_QR_FEATURES
+    QPushButton* btnEscanearQr = new QPushButton("📷 Escanear QR", this);
+    connect(btnEscanearQr, &QPushButton::clicked, this, &MainWindow::abrirDialogoQr);
+#endif
     btnActualizarPendientes->setObjectName("btnActualizar");
     btnActualizarPendientes->setProperty("primario", true);
     btnVerTodosKpis = new QPushButton("Ver todos los KPIs", cabecera);
@@ -370,6 +378,9 @@ void MainWindow::configurarVistaDashboardPlaceholder() {
     auto* btnCerrarSesion = new QPushButton("Cerrar sesión", cabecera);
     btnCerrarSesion->setObjectName("btnSalir");
     accionesRapidas->addWidget(btnActualizarPendientes);
+#ifdef HAVE_QR_FEATURES
+    accionesRapidas->addWidget(btnEscanearQr);
+#endif
     accionesRapidas->addWidget(btnVerTodosKpis);
     accionesRapidas->addWidget(btnCerrarSesion);
 
@@ -713,6 +724,18 @@ void MainWindow::reconstruirTablaPacientes() {
             connect(boton, &QPushButton::clicked, this, [this, fila]() { ingresarFila(fila); });
         }
         botonesFila->addWidget(boton);
+
+#ifdef HAVE_QR_FEATURES
+        if (!ingresado) {
+            auto* btnVerQr = new QPushButton("👁️ Ver QR", contenedor);
+            btnVerQr->setStyleSheet("background-color: #0ea5e9; color: white; font-weight: bold; border-radius: 4px; padding: 4px;");
+            btnVerQr->setCursor(Qt::PointingHandCursor);
+            btnVerQr->setMinimumHeight(44);
+            connect(btnVerQr, &QPushButton::clicked, this, [this, fila]() { mostrarQrPaciente(fila); });
+            botonesFila->addWidget(btnVerQr);
+        }
+#endif
+
         tablaPendientes->setCellWidget(fila, columnaAcciones, contenedor);
 
         filasPacientes.append({ingresado, id});
@@ -910,3 +933,85 @@ void MainWindow::darAltaFila(int fila) {
 void MainWindow::enviarPaciente(const QJsonObject& datos) {
     api->createTempPatient(datos);
 }
+
+#ifdef HAVE_QR_FEATURES
+void MainWindow::abrirDialogoQr()
+{
+    DialogoIngresoQr dlg(this);
+    if (dlg.exec() != QDialog::Accepted) {
+        return;
+    }
+
+    QString cedula = dlg.cedula();
+    int tempId = -1;
+
+    // El QR no incluye cédula; se localiza al paciente por nombre y apellido.
+    for (const auto& p : pendientesActuales) {
+        if (p.firstName == dlg.nombre() && p.lastName == dlg.apellido()) {
+            tempId = p.id;
+            break;
+        }
+    }
+
+    if (tempId == -1) {
+        QMessageBox::warning(this, "No encontrado",
+                             "El paciente no se encuentra en la cola de espera.");
+        return;
+    }
+
+    operacionDashboardEnCurso = true;
+    setDashboardLoading(true);
+    api->admitPatient(centerIdActual, tempId, cedula, dlg.nombre(), dlg.apellido());
+}
+
+void MainWindow::mostrarQrPaciente(int fila)
+{
+    if (fila < 0 || fila >= filasPacientes.size()) {
+        return;
+    }
+
+    const FilaPaciente& seleccion = filasPacientes.at(fila);
+    const PacienteTemp* encontrado = nullptr;
+    for (const PacienteTemp& pendiente : pendientesActuales) {
+        if (pendiente.id == seleccion.id) {
+            encontrado = &pendiente;
+            break;
+        }
+    }
+    if (!encontrado) {
+        return;
+    }
+    const PacienteTemp& p = *encontrado;
+
+    QDialog dlg(this);
+    dlg.setWindowTitle("Código QR del Paciente");
+    dlg.setMinimumWidth(350);
+
+    auto* layout = new QVBoxLayout(&dlg);
+
+    auto* titulo = new QLabel(QString("Paciente: %1 %2").arg(p.firstName, p.lastName), &dlg);
+    titulo->setStyleSheet("font-weight: bold; font-size: 14px; margin-bottom: 10px;");
+    titulo->setAlignment(Qt::AlignCenter);
+
+    auto* qrWidget = new QrPacienteWidget(&dlg);
+    qrWidget->setDatosPaciente(
+        p.firstName,
+        p.lastName,
+        p.age,
+        "Ninguno",
+        "General",
+        p.symptoms,
+        p.triageLevel
+    );
+
+    auto* btnCerrar = new QPushButton("Cerrar", &dlg);
+    btnCerrar->setStyleSheet("background-color: #18B5A7; color: white; font-weight: bold; padding: 8px; border-radius: 6px;");
+    connect(btnCerrar, &QPushButton::clicked, &dlg, &QDialog::accept);
+
+    layout->addWidget(titulo);
+    layout->addWidget(qrWidget);
+    layout->addWidget(btnCerrar);
+
+    dlg.exec();
+}
+#endif

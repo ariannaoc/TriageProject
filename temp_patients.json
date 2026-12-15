@@ -1,0 +1,35 @@
+[
+  {
+    "id": 901,
+    "center_id": 1,
+    "cedula": "V-11111111",
+    "first_name": "Carlos",
+    "last_name": "Mendoza",
+    "age": 68,
+    "triage_level": 1,
+    "triage_score": 80,
+    "symptoms": "Dolor toracico opresivo agudo"
+  },
+  {
+    "id": 902,
+    "center_id": 1,
+    "cedula": "V-22222222",
+    "first_name": "Maria",
+    "last_name": "Gomez",
+    "age": 34,
+    "triage_level": 3,
+    "triage_score": 45,
+    "symptoms": "Fiebre alta y dolor abdominal"
+  },
+  {
+    "id": 903,
+    "center_id": 1,
+    "cedula": "V-33333333",
+    "first_name": "Juan",
+    "last_name": "Perez",
+    "age": 25,
+    "triage_level": 4,
+    "triage_score": 25,
+    "symptoms": "Esguince severo de tobillo"
+  }
+]
