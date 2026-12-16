@@ -338,6 +338,61 @@ QLabel#badgeNivel3 { background: #FEF9C3; color: #A16207; }
 QLabel#badgeNivel4 { background: #DCFCE7; color: #15803D; }
 QLabel#badgeNivel5 { background: #DBEAFE; color: #1D4ED8; }
 
+QFrame#alertaPacienteToast {
+    border-radius: 12px;
+}
+
+QFrame#alertaPacienteToast QLabel {
+    background: transparent;
+    color: #FFFFFF;
+}
+
+QFrame#alertaPacienteToast QLabel#alertaToastIcono {
+    background-color: #FFFFFF;
+    border-radius: 22px;
+}
+
+QLabel#alertaToastTitulo {
+    font-size: 16px;
+    font-weight: 700;
+}
+
+QLabel#alertaToastSubtitulo {
+    font-size: 12px;
+}
+
+QLabel#alertaToastPaciente {
+    font-size: 15px;
+    font-weight: 700;
+}
+
+QLabel#alertaToastDetalle {
+    font-size: 12px;
+}
+
+QFrame#alertaPacienteToast QLabel#alertaToastNivel {
+    font-size: 13px;
+    font-weight: 700;
+    background-color: rgba(0, 0, 0, 45);
+    border-radius: 8px;
+    padding: 5px 10px;
+}
+
+QPushButton#alertaToastCerrar {
+    background: transparent;
+    color: #FFFFFF;
+    border: none;
+    border-radius: 14px;
+    min-height: 0;
+    padding: 0;
+    font-size: 20px;
+    font-weight: 700;
+}
+
+QPushButton#alertaToastCerrar:hover {
+    background-color: rgba(255, 255, 255, 60);
+}
+
 QLabel#tituloCentro, QLabel#tituloTarjeta {
     font-size: 20px;
     font-weight: 700;

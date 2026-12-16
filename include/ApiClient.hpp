@@ -17,7 +17,7 @@ public:
     void health();
     void login(const QString& username, const QString& password);
     void fetchCenters();
-    void fetchPendingPatients(int centerId);
+    void fetchPendingPatients(int centerId, bool silenciosa = false);
     void fetchAdmittedPatients(int centerId);
     void fetchTrends(int centerId, int days);
     void createTempPatient(const QJsonObject& patient);

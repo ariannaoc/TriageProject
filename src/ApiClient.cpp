@@ -37,11 +37,11 @@ void ApiClient::fetchCenters() {
     get("/api/centers", "centers");
 }
 
-void ApiClient::fetchPendingPatients(int centerId) {
+void ApiClient::fetchPendingPatients(int centerId, bool silenciosa) {
     QNetworkRequest request(endpoint(QString("/api/centers/%1/pending").arg(centerId)));
     QNetworkReply* reply = manager.get(request);
     reply->setProperty("centerId", centerId);
-    prepareReply(reply, "pending");
+    prepareReply(reply, silenciosa ? "pending-silent" : "pending");
 }
 
 void ApiClient::fetchAdmittedPatients(int centerId) {
@@ -185,7 +185,7 @@ void ApiClient::onFinished(QNetworkReply* reply) {
             centros.append(CentroInfo::fromJson(item.toObject()));
         }
         emit centersLoaded(centros);
-    } else if (operation == "pending") {
+    } else if (operation == "pending" || operation == "pending-silent") {
         QVector<PacienteTemp> pacientes;
         for (const QJsonValue& item : body.value("patients").toArray()) {
             pacientes.append(PacienteTemp::fromJson(item.toObject()));

@@ -3,6 +3,9 @@
 #include <QResizeEvent>
 #include <QStackedWidget>
 #include <QLabel>
+#include <QPointer>
+#include <QQueue>
+#include <QSet>
 #include <QVector>
 #include <QJsonObject>
 #include "ModelosCentro.hpp"
@@ -19,6 +22,7 @@ class QHBoxLayout;
 class QTableWidget;
 class QPushButton;
 class QScrollArea;
+class QTimer;
 class QVBoxLayout;
 class BarraOcupacionWidget;
 
@@ -81,6 +85,15 @@ private:
     bool pendientesRecibidos = false;
     bool admitidosRecibidos = false;
 
+    // Alertas en tiempo real de pacientes asignados al centro
+    QTimer* temporizadorPendientes = nullptr;
+    QTimer* temporizadorCierreAlerta = nullptr;
+    bool primeraCargaPendientes = true;
+    bool consultaPendientesEnCurso = false;
+    QSet<QString> clavesPendientesConocidas;
+    QQueue<PacienteTemp> colaAlertasPaciente;
+    QPointer<QWidget> alertaPacienteActual;
+
     // Árbol AVL de DeSiGNAR con las credenciales de los centros de salud de Mérida
     AVLTree<CredencialCentro> arbolCentros;
     QVector<CentroInfo> centrosDisponibles;
@@ -97,6 +110,12 @@ private:
     void volverAInicio();
     void volverAtras();
     void refrescarPendientes();
+    void actualizarMonitoreoPendientes();
+    void consultarPendientesPeriodico();
+    void mostrarSiguienteAlertaPaciente();
+    void mostrarAlertaPaciente(const PacienteTemp& paciente);
+    void cerrarAlertaPacienteActual();
+    void actualizarPosicionAlertaPaciente();
     void setDashboardLoading(bool cargando);
     void actualizarCapacidad(int capacidad);
     void reconstruirTablaPacientes();
