@@ -85,6 +85,7 @@ ResultadoTriaje MotorTriaje::evaluar(
     // categoría ganadora (decisión de diseño acordada): sumarlos a cada
     // categoría inflaría la puntuación según cuántas categorías marque el
     // paciente y no según su vulnerabilidad real.
+    const bool edadConocida = edadPaciente > 0;
     const std::set<std::string> activos(idsFactoresActivos.begin(), idsFactoresActivos.end());
     int puntosRiesgo = 0;
     for (const auto& factor : factores_)
@@ -92,8 +93,9 @@ ResultadoTriaje MotorTriaje::evaluar(
         if (factor.esReglaEdad)
         {
             // Reglas de edad (AGE_INFANT, AGE_ELDERLY): automáticas, no
-            // dependen de lo que marque el paciente.
-            if (cumpleCondicionEdad(factor.condicionEdad, edadPaciente))
+            // dependen de lo que marque el paciente. Con edad 0 (desconocida)
+            // se omiten para no clasificar erróneamente al paciente.
+            if (edadConocida && cumpleCondicionEdad(factor.condicionEdad, edadPaciente))
                 puntosRiesgo += factor.puntos;
             continue;
         }
@@ -102,10 +104,11 @@ ResultadoTriaje MotorTriaje::evaluar(
             continue;  // El paciente no marcó este factor
 
         // RF_PREGNANCY solo aplica a sexo 'F' y 10 <= edad <= 55; si no se
-        // cumple, no suma aunque el paciente lo haya marcado.
+        // cumple (o la edad es desconocida), no suma aunque se haya marcado.
         if (factor.id == kIdEmbarazo)
         {
-            const bool aplica = sexoPaciente == kSexoEmbarazo
+            const bool aplica = edadConocida
+                             && sexoPaciente == kSexoEmbarazo
                              && edadPaciente >= kEdadMinEmbarazo
                              && edadPaciente <= kEdadMaxEmbarazo;
             if (!aplica)

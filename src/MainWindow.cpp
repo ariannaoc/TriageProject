@@ -1,12 +1,18 @@
 #include "MainWindow.hpp"
+#ifdef HAVE_QR_FEATURES
+#include "DialogoIngresoQr.hpp"
+#include "QrPacienteWidget.hpp"
+#endif
 #include "ApiClient.hpp"
 #include "DialogoIngresoPaciente.hpp"
 #include "VistaMain.hpp"
 #include "BarraOcupacionWidget.hpp"
 #include "PanelKpi3Widget.hpp"
 #include "PanelKpi7Widget.hpp"
+#include "UiResponsive.hpp"
 
 #include <QAbstractItemView>
+#include <QAbstractScrollArea>
 #include <QApplication>
 #include <QBoxLayout>
 #include <QButtonGroup>
@@ -14,15 +20,21 @@
 #include <QDialog>
 #include <QEvent>
 #include <QFrame>
+#include <QGuiApplication>
 #include <QGraphicsDropShadowEffect>
+#include <QHideEvent>
+#include <QShowEvent>
 #include <QGridLayout>
 #include <QHBoxLayout>
 #include <QHeaderView>
+#include <QIcon>
 #include <QKeyEvent>
 #include <QLabel>
 #include <QMessageBox>
 #include <QMouseEvent>
+#include <QPainter>
 #include <QPalette>
+#include <QPixmap>
 #include <QPushButton>
 #include <QScrollArea>
 #include <QScroller>
@@ -38,7 +50,24 @@
 
 #include "FlowLayout.hpp"
 
+#include <algorithm>
+
 namespace {
+
+void configurarFondoScroll(QScrollArea* area, const QColor& color) {
+    if (area == nullptr) {
+        return;
+    }
+    QPalette paleta = area->palette();
+    paleta.setColor(QPalette::Window, color);
+    area->setPalette(paleta);
+    if (QWidget* viewport = area->viewport()) {
+        QPalette paletaViewport = viewport->palette();
+        paletaViewport.setColor(QPalette::Window, color);
+        viewport->setPalette(paletaViewport);
+        viewport->setAutoFillBackground(true);
+    }
+}
 
 QFrame* crearTarjeta(QWidget* parent) {
     auto* tarjeta = new QFrame(parent);
@@ -97,6 +126,70 @@ QString resumirSintomas(const QString& sintomas) {
     return sintomas.left(67) + "...";
 }
 
+QString nombreVisiblePaciente(const QString& nombre, const QString& apellido) {
+    const QString completo = QString("%1 %2").arg(nombre, apellido).trimmed();
+    return completo.isEmpty() ? QStringLiteral("Paciente sin nombre") : completo;
+}
+
+bool esNombreQrNoInformado(const QString& texto) {
+    const QString limpio = texto.trimmed();
+    return limpio.isEmpty() || limpio.compare("N/A", Qt::CaseInsensitive) == 0;
+}
+
+QString claveIdentidadPaciente(const PacienteTemp& paciente) {
+    return QString("%1|%2|%3|%4|%5|%6|%7|%8|%9")
+        .arg(paciente.id)
+        .arg(paciente.createdAt)
+        .arg(paciente.cedula)
+        .arg(paciente.firstName)
+        .arg(paciente.lastName)
+        .arg(paciente.age)
+        .arg(paciente.triageLevel)
+        .arg(paciente.triageScore)
+        .arg(paciente.symptoms);
+}
+
+QString etiquetaNivelTriaje(int nivel) {
+    switch (nivel) {
+    case 1: return "NIVEL I - RESUCITACIÓN";
+    case 2: return "NIVEL II - EMERGENCIA";
+    case 3: return "NIVEL III - URGENTE";
+    case 4: return "NIVEL IV - POCO URGENTE";
+    case 5: return "NIVEL V - NO URGENTE";
+    default: return "NIVEL DE TRIAJE DESCONOCIDO";
+    }
+}
+
+QString colorNivelTriaje(int nivel) {
+    switch (nivel) {
+    case 1: return "#DC2626";
+    case 2: return "#F26B50";
+    case 3: return "#D97706";
+    case 4: return "#16A34A";
+    case 5: return "#2563EB";
+    default: return "#64748B";
+    }
+}
+
+QIcon crearIconoDoble(const QString& rutaA, const QString& rutaB, int lado = 18, int separacion = 4) {
+    const QPixmap pixA(rutaA);
+    const QPixmap pixB(rutaB);
+    if (pixA.isNull() || pixB.isNull()) {
+        return QIcon(pixA.isNull() ? pixB : pixA);
+    }
+
+    QPixmap combinado(lado * 2 + separacion, lado);
+    combinado.fill(Qt::transparent);
+    QPainter painter(&combinado);
+    painter.setRenderHint(QPainter::Antialiasing, true);
+    painter.setRenderHint(QPainter::SmoothPixmapTransform, true);
+    painter.drawPixmap(0, 0, pixA.scaled(lado, lado, Qt::KeepAspectRatio, Qt::SmoothTransformation));
+    painter.drawPixmap(lado + separacion, 0,
+                       pixB.scaled(lado, lado, Qt::KeepAspectRatio, Qt::SmoothTransformation));
+    painter.end();
+    return QIcon(combinado);
+}
+
 }  // namespace
 
 MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent),
@@ -116,14 +209,32 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent),
 
     vistaLoginCentro = new LoginWidget(api, &arbolCentros, this);
     scrollLogin = new QScrollArea(this);
+    scrollLogin->setObjectName("scrollLogin");
     scrollLogin->setWidgetResizable(true);
     scrollLogin->setFrameShape(QFrame::NoFrame);
     scrollLogin->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     scrollLogin->setWidget(vistaLoginCentro);
+    configurarFondoScroll(scrollLogin, QColor("#F8FCFC"));
     configurarScrollTactil(scrollLogin);
     pilaVistas->addWidget(scrollLogin);
 
     configurarVistaDashboardPlaceholder();
+
+    temporizadorPendientes = new QTimer(this);
+    temporizadorPendientes->setInterval(5000);
+    connect(temporizadorPendientes, &QTimer::timeout,
+            this, &MainWindow::consultarPendientesPeriodico);
+
+    temporizadorCierreAlerta = new QTimer(this);
+    temporizadorCierreAlerta->setSingleShot(true);
+    temporizadorCierreAlerta->setInterval(8000);
+    connect(temporizadorCierreAlerta, &QTimer::timeout,
+            this, &MainWindow::cerrarAlertaPacienteActual);
+
+    connect(pilaVistas, &QStackedWidget::currentChanged, this,
+            [this](int) { actualizarMonitoreoPendientes(); });
+    connect(qApp, &QGuiApplication::applicationStateChanged, this,
+            [this](Qt::ApplicationState) { actualizarMonitoreoPendientes(); });
 
     connect(vistaLoginCentro, &LoginWidget::volverAlMain, this, [this]() {
         volverAInicio();
@@ -140,6 +251,7 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent),
         }
     });
     connect(api, &ApiClient::operationOk, this, &MainWindow::onOperationOk);
+    connect(api, &ApiClient::duplicatePatient, this, &MainWindow::onDuplicatePatient);
     connect(api, &ApiClient::failed, this, &MainWindow::onRequestFailed);
 
     connect(vistaModuloPaciente, &FormularioPacienteWidget::pacienteListo,
@@ -168,7 +280,7 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent),
 void MainWindow::resizeEvent(QResizeEvent* event) {
     QMainWindow::resizeEvent(event);
 
-    const bool esMovil = width() < 768;
+    const bool esMovil = UiResponsive::esModoMovil(this);
     const QBoxLayout::Direction direccion =
         esMovil ? QBoxLayout::TopToBottom : QBoxLayout::LeftToRight;
     if (layCabecera != nullptr) {
@@ -185,14 +297,47 @@ void MainWindow::resizeEvent(QResizeEvent* event) {
         layoutDashboard->setContentsMargins(margen, margen, margen, margen);
         layoutDashboard->setSpacing(esMovil ? 12 : 16);
     }
+#ifdef HAVE_QR_FEATURES
+    if (btnEscanearQr != nullptr) {
+        btnEscanearQr->setVisible(esMovil);
+    }
+#endif
 
     // En móvil se ocultan las barras laterales de desplazamiento: el gesto
     // táctil (QScroller) sigue funcionando y el contenido gana todo el ancho.
-    const Qt::ScrollBarPolicy politicaVertical =
-        esMovil ? Qt::ScrollBarAlwaysOff : Qt::ScrollBarAsNeeded;
-    for (auto* area : findChildren<QScrollArea*>()) {
-        area->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
-        area->setVerticalScrollBarPolicy(politicaVertical);
+    const bool cambioModo = !modoMovilInicializado || esMovil != ultimoModoMovil;
+    if (cambioModo) {
+        for (auto* area : findChildren<QScrollArea*>()) {
+            UiResponsive::configurarScroll(area, esMovil);
+        }
+        if (tablaPendientes != nullptr) {
+            UiResponsive::configurarScroll(tablaPendientes, esMovil);
+            aplicarModoResponsivoTabla(esMovil);
+        }
+        modoMovilInicializado = true;
+        ultimoModoMovil = esMovil;
+    }
+    if (auto* overlay = findChild<QWidget*>("overlayModalTriaje")) {
+        overlay->setGeometry(rect());
+    }
+    actualizarPosicionAlertaPaciente();
+}
+
+void MainWindow::showEvent(QShowEvent* event) {
+    QMainWindow::showEvent(event);
+    actualizarMonitoreoPendientes();
+}
+
+void MainWindow::hideEvent(QHideEvent* event) {
+    QMainWindow::hideEvent(event);
+    actualizarMonitoreoPendientes();
+}
+
+void MainWindow::changeEvent(QEvent* event) {
+    QMainWindow::changeEvent(event);
+    if (event->type() == QEvent::WindowStateChange ||
+        event->type() == QEvent::ActivationChange) {
+        actualizarMonitoreoPendientes();
     }
 }
 
@@ -269,11 +414,7 @@ void MainWindow::volverAtras() {
 }
 
 void MainWindow::configurarScrollTactil(QScrollArea* area) {
-    if (area == nullptr) {
-        return;
-    }
-    area->viewport()->setAttribute(Qt::WA_AcceptTouchEvents, true);
-    QScroller::grabGesture(area->viewport(), QScroller::TouchGesture);
+    UiResponsive::configurarScroll(area, UiResponsive::esModoMovil(area));
 }
 
 void MainWindow::precargarCentrosMerida() {
@@ -298,10 +439,12 @@ void MainWindow::configurarVistaMain() {
         navegarA(scrollLogin);
     });
     auto* scrollMain = new QScrollArea(this);
+    scrollMain->setObjectName("scrollMain");
     scrollMain->setWidgetResizable(true);
     scrollMain->setFrameShape(QFrame::NoFrame);
     scrollMain->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     scrollMain->setWidget(v);
+    configurarFondoScroll(scrollMain, QColor("#F8FAFC"));
     configurarScrollTactil(scrollMain);
 
     vistaMain = scrollMain;
@@ -363,6 +506,13 @@ void MainWindow::configurarVistaDashboardPlaceholder() {
     auto* accionesRapidas = new FlowLayout();
     accionesRapidas->setSpacing(8);
     btnActualizarPendientes = new QPushButton("Actualizar lista", cabecera);
+#ifdef HAVE_QR_FEATURES
+    btnEscanearQr = new QPushButton("Escanear QR", this);
+    btnEscanearQr->setIcon(QIcon(":/resources/scan_icon.png"));
+    btnEscanearQr->setIconSize(QSize(20, 20));
+    btnEscanearQr->setVisible(UiResponsive::esModoMovil(this));
+    connect(btnEscanearQr, &QPushButton::clicked, this, &MainWindow::abrirDialogoQr);
+#endif
     btnActualizarPendientes->setObjectName("btnActualizar");
     btnActualizarPendientes->setProperty("primario", true);
     btnVerTodosKpis = new QPushButton("Ver todos los KPIs", cabecera);
@@ -370,6 +520,9 @@ void MainWindow::configurarVistaDashboardPlaceholder() {
     auto* btnCerrarSesion = new QPushButton("Cerrar sesión", cabecera);
     btnCerrarSesion->setObjectName("btnSalir");
     accionesRapidas->addWidget(btnActualizarPendientes);
+#ifdef HAVE_QR_FEATURES
+    accionesRapidas->addWidget(btnEscanearQr);
+#endif
     accionesRapidas->addWidget(btnVerTodosKpis);
     accionesRapidas->addWidget(btnCerrarSesion);
 
@@ -446,14 +599,16 @@ void MainWindow::configurarVistaDashboardPlaceholder() {
     tablaPendientes->setHorizontalScrollMode(QAbstractItemView::ScrollPerPixel);
     tablaPendientes->setHorizontalScrollBarPolicy(Qt::ScrollBarAsNeeded);
     tablaPendientes->verticalHeader()->setVisible(false);
-    tablaPendientes->verticalHeader()->setDefaultSectionSize(46);
+    tablaPendientes->verticalHeader()->setDefaultSectionSize(68);
     tablaPendientes->horizontalHeader()->setHighlightSections(false);
-    for (int columna : {0, 3, 4, 5, 7, columnaAcciones}) {
+    for (int columna : {0, 3, 4, 5, 7}) {
         tablaPendientes->horizontalHeader()->setSectionResizeMode(columna, QHeaderView::ResizeToContents);
     }
     for (int columna : {1, 2, 6}) {
         tablaPendientes->horizontalHeader()->setSectionResizeMode(columna, QHeaderView::Stretch);
     }
+    tablaPendientes->horizontalHeader()->setSectionResizeMode(columnaAcciones, QHeaderView::Fixed);
+    tablaPendientes->setColumnWidth(columnaAcciones, 196);
     QPalette paletaTabla = tablaPendientes->palette();
     paletaTabla.setColor(QPalette::AlternateBase, QColor("#F8FAFC"));
     tablaPendientes->setPalette(paletaTabla);
@@ -468,8 +623,9 @@ void MainWindow::configurarVistaDashboardPlaceholder() {
     scrollDashboard->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     scrollDashboard->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
     scrollDashboard->setWidget(vistaDashboardCentro);
+    configurarFondoScroll(scrollDashboard, QColor("#F8FAFC"));
     configurarScrollTactil(scrollDashboard);
-    QScroller::grabGesture(tablaPendientes->viewport(), QScroller::TouchGesture);
+    UiResponsive::configurarScroll(tablaPendientes, UiResponsive::esModoMovil(this));
 
     connect(btnActualizarPendientes, &QPushButton::clicked, this, &MainWindow::refrescarPendientes);
     connect(btnVerTodosKpis, &QPushButton::clicked, this, &MainWindow::mostrarDialogoKpis);
@@ -479,6 +635,7 @@ void MainWindow::configurarVistaDashboardPlaceholder() {
     connect(grupoFiltro, &QButtonGroup::idClicked, this,
             [this](int) { aplicarFiltroTabla(); });
 
+    aplicarModoResponsivoTabla(UiResponsive::esModoMovil(this));
     pilaVistas->addWidget(scrollDashboard);
 }
 
@@ -487,6 +644,11 @@ void MainWindow::onLoginOk(const SesionCentro& sesion) {
     sesionActual = sesion;
     centerIdActual = sesion.centerId;
     capacidadDisponibleActual = sesion.capacity;
+    clavesPendientesConocidas.clear();
+    primeraCargaPendientes = true;
+    consultaPendientesEnCurso = false;
+    colaAlertasPaciente.clear();
+    cerrarAlertaPacienteActual();
     pendientesActuales.clear();
     admitidosActuales.clear();
     reconstruirTablaPacientes();
@@ -502,6 +664,7 @@ void MainWindow::onLoginOk(const SesionCentro& sesion) {
     historialNavegacion.clear();
     historialNavegacion.append(vistaMain);
     pilaVistas->setCurrentWidget(scrollDashboard);
+    actualizarMonitoreoPendientes();
     refrescarPendientes();
 }
 
@@ -521,15 +684,52 @@ void MainWindow::onPendientesCargados(int centerId, const QVector<PacienteTemp>&
     if (centerId != centerIdActual) {
         return;
     }
+    consultaPendientesEnCurso = false;
+
+    QSet<QString> clavesActuales;
+    QVector<PacienteTemp> nuevos;
+    for (const PacienteTemp& paciente : pacientes) {
+        const QString clave = claveIdentidadPaciente(paciente);
+        clavesActuales.insert(clave);
+        if (!primeraCargaPendientes && !clavesPendientesConocidas.contains(clave)) {
+            nuevos.append(paciente);
+        }
+    }
+    if (primeraCargaPendientes) {
+        primeraCargaPendientes = false;
+    } else if (!nuevos.isEmpty()) {
+        // Inserción O(log N); el mínimo (mayor prioridad) sale primero.
+        for (const PacienteTemp& paciente : nuevos) {
+            colaAlertasPaciente.insert(paciente);
+        }
+    }
+    clavesPendientesConocidas = clavesActuales;
+
+    bool cambioLista = !pendientesRecibidos ||
+                       pendientesActuales.size() != pacientes.size();
+    if (!cambioLista) {
+        for (int i = 0; i < pacientes.size(); ++i) {
+            if (claveIdentidadPaciente(pendientesActuales.at(i)) !=
+                claveIdentidadPaciente(pacientes.at(i))) {
+                cambioLista = true;
+                break;
+            }
+        }
+    }
 
     pendientesActuales = pacientes;
     pendientesRecibidos = true;
-    reconstruirTablaPacientes();
-    actualizarKpis();
-    actualizarBarraOcupacion();
+    if (cambioLista) {
+        reconstruirTablaPacientes();
+        actualizarKpis();
+        actualizarBarraOcupacion();
+    }
     if (admitidosRecibidos) {
         operacionDashboardEnCurso = false;
         setDashboardLoading(false);
+    }
+    if (alertaPacienteActual == nullptr && !colaAlertasPaciente.is_empty()) {
+        mostrarSiguienteAlertaPaciente();
     }
 }
 
@@ -561,6 +761,17 @@ void MainWindow::onOperationOk(const QString& message) {
     }
 }
 
+void MainWindow::onDuplicatePatient(const QString& message) {
+    operacionDashboardEnCurso = false;
+    vistaModuloPaciente->setEnviando(false);
+    QMessageBox::warning(this, "Paciente duplicado", message);
+    if (centerIdActual > 0) {
+        refrescarPendientes();
+    } else {
+        setDashboardLoading(false);
+    }
+}
+
 void MainWindow::onRequestFailed(const QString& operation, const QString& message) {
     if (operation == "health") {
         if (centerIdActual <= 0) {
@@ -571,6 +782,14 @@ void MainWindow::onRequestFailed(const QString& operation, const QString& messag
 
     if (operation == "trends") {
         return;
+    }
+
+    if (operation == "pending-silent") {
+        consultaPendientesEnCurso = false;
+        return;
+    }
+    if (operation == "pending") {
+        consultaPendientesEnCurso = false;
     }
 
     if (operation == "admitted") {
@@ -597,7 +816,7 @@ void MainWindow::onRequestFailed(const QString& operation, const QString& messag
         return;
     }
 
-    if (operation == "admit" || operation == "discharge" || operation == "discharge-id") {
+    if (operation == "admit" || operation == "discharge") {
         operacionDashboardEnCurso = false;
         vistaModuloPaciente->setEnviando(false);
         setDashboardLoading(false);
@@ -632,9 +851,179 @@ void MainWindow::refrescarPendientes() {
     pendientesRecibidos = false;
     admitidosRecibidos = false;
     operacionDashboardEnCurso = true;
+    consultaPendientesEnCurso = true;
     setDashboardLoading(true);
     api->fetchPendingPatients(centerIdActual);
     api->fetchAdmittedPatients(centerIdActual);
+}
+
+void MainWindow::actualizarMonitoreoPendientes() {
+    const bool appDisponible =
+        QGuiApplication::applicationState() != Qt::ApplicationSuspended;
+    const bool activo = centerIdActual > 0 && pilaVistas != nullptr &&
+                        pilaVistas->currentWidget() == scrollDashboard &&
+                        isVisible() && !isMinimized() && appDisponible;
+    if (activo) {
+        if (temporizadorPendientes != nullptr && !temporizadorPendientes->isActive()) {
+            temporizadorPendientes->start();
+        }
+        return;
+    }
+    if (temporizadorPendientes != nullptr) {
+        temporizadorPendientes->stop();
+    }
+    colaAlertasPaciente.clear();
+    cerrarAlertaPacienteActual();
+}
+
+void MainWindow::consultarPendientesPeriodico() {
+    if (centerIdActual <= 0 || consultaPendientesEnCurso || operacionDashboardEnCurso) {
+        return;
+    }
+    if (pilaVistas == nullptr || pilaVistas->currentWidget() != scrollDashboard || !isVisible()) {
+        return;
+    }
+    consultaPendientesEnCurso = true;
+    api->fetchPendingPatients(centerIdActual, true);
+}
+
+void MainWindow::mostrarSiguienteAlertaPaciente() {
+    if (alertaPacienteActual != nullptr || colaAlertasPaciente.is_empty()) {
+        return;
+    }
+    if (pilaVistas == nullptr || pilaVistas->currentWidget() != scrollDashboard) {
+        colaAlertasPaciente.clear();
+        return;
+    }
+    // Extracción del mínimo O(log N).
+    mostrarAlertaPaciente(colaAlertasPaciente.get());
+}
+
+void MainWindow::mostrarAlertaPaciente(const PacienteTemp& paciente) {
+    auto* toast = new QFrame(this);
+    toast->setObjectName("alertaPacienteToast");
+    toast->setAttribute(Qt::WA_StyledBackground, true);
+    toast->setStyleSheet(QString(
+        "#alertaPacienteToast { background-color: %1; border-radius: 12px; }")
+        .arg(colorNivelTriaje(paciente.triageLevel)));
+
+    auto* sombra = new QGraphicsDropShadowEffect(toast);
+    sombra->setBlurRadius(24);
+    sombra->setOffset(0, 8);
+    sombra->setColor(QColor(15, 23, 42, 110));
+    toast->setGraphicsEffect(sombra);
+
+    auto* layout = new QVBoxLayout(toast);
+    layout->setContentsMargins(16, 14, 12, 14);
+    layout->setSpacing(8);
+
+    auto* filaSuperior = new QHBoxLayout();
+    filaSuperior->setSpacing(12);
+
+    auto* lblIcono = new QLabel(toast);
+    lblIcono->setObjectName("alertaToastIcono");
+    lblIcono->setAttribute(Qt::WA_StyledBackground, true);
+    lblIcono->setFixedSize(44, 44);
+    lblIcono->setAlignment(Qt::AlignCenter);
+    lblIcono->setPixmap(QPixmap(":/resources/icono_alerta.png")
+                            .scaled(26, 26, Qt::KeepAspectRatio, Qt::SmoothTransformation));
+
+    auto* bloqueTitulo = new QVBoxLayout();
+    bloqueTitulo->setSpacing(2);
+    auto* lblTitulo = new QLabel("Paciente en camino", toast);
+    lblTitulo->setObjectName("alertaToastTitulo");
+    auto* lblSubtitulo = new QLabel("Ha sido asignado a este centro.", toast);
+    lblSubtitulo->setObjectName("alertaToastSubtitulo");
+    lblSubtitulo->setWordWrap(true);
+    bloqueTitulo->addWidget(lblTitulo);
+    bloqueTitulo->addWidget(lblSubtitulo);
+
+    auto* btnCerrar = new QPushButton("×", toast);
+    btnCerrar->setObjectName("alertaToastCerrar");
+    btnCerrar->setFixedSize(28, 28);
+    btnCerrar->setCursor(Qt::PointingHandCursor);
+    btnCerrar->setToolTip("Cerrar alerta");
+    btnCerrar->setAccessibleName("Cerrar alerta");
+
+    filaSuperior->addWidget(lblIcono, 0, Qt::AlignTop);
+    filaSuperior->addLayout(bloqueTitulo, 1);
+    filaSuperior->addWidget(btnCerrar, 0, Qt::AlignTop);
+    layout->addLayout(filaSuperior);
+
+    auto* lblPaciente = new QLabel(
+        nombreVisiblePaciente(paciente.firstName, paciente.lastName), toast);
+    lblPaciente->setObjectName("alertaToastPaciente");
+    lblPaciente->setWordWrap(true);
+    layout->addWidget(lblPaciente);
+
+    QStringList detalles;
+    if (paciente.age > 0) {
+        detalles << QString("%1 años").arg(paciente.age);
+    }
+    if (!paciente.cedula.isEmpty()) {
+        detalles << QString("Cédula %1").arg(paciente.cedula);
+    }
+    if (!detalles.isEmpty()) {
+        auto* lblDetalle = new QLabel(detalles.join(" · "), toast);
+        lblDetalle->setObjectName("alertaToastDetalle");
+        lblDetalle->setWordWrap(true);
+        layout->addWidget(lblDetalle);
+    }
+
+    auto* lblNivel = new QLabel(etiquetaNivelTriaje(paciente.triageLevel), toast);
+    lblNivel->setObjectName("alertaToastNivel");
+    lblNivel->setAlignment(Qt::AlignCenter);
+    layout->addWidget(lblNivel, 0, Qt::AlignLeft);
+
+    const QString sintomas = paciente.symptoms.trimmed();
+    if (!sintomas.isEmpty()) {
+        auto* lblSintomas = new QLabel(resumirSintomas(sintomas), toast);
+        lblSintomas->setObjectName("alertaToastDetalle");
+        lblSintomas->setWordWrap(true);
+        layout->addWidget(lblSintomas);
+    }
+
+    connect(btnCerrar, &QPushButton::clicked, this,
+            &MainWindow::cerrarAlertaPacienteActual);
+
+    alertaPacienteActual = toast;
+    actualizarPosicionAlertaPaciente();
+    toast->show();
+    toast->raise();
+    if (temporizadorCierreAlerta != nullptr) {
+        temporizadorCierreAlerta->start();
+    }
+}
+
+void MainWindow::cerrarAlertaPacienteActual() {
+    if (temporizadorCierreAlerta != nullptr) {
+        temporizadorCierreAlerta->stop();
+    }
+    const bool habiaAlerta = alertaPacienteActual != nullptr;
+    if (habiaAlerta) {
+        QWidget* anterior = alertaPacienteActual.data();
+        alertaPacienteActual.clear();
+        anterior->hide();
+        anterior->deleteLater();
+    }
+    if (habiaAlerta && !colaAlertasPaciente.is_empty()) {
+        QTimer::singleShot(0, this, &MainWindow::mostrarSiguienteAlertaPaciente);
+    }
+}
+
+void MainWindow::actualizarPosicionAlertaPaciente() {
+    if (alertaPacienteActual == nullptr) {
+        return;
+    }
+    const bool movil = UiResponsive::esModoMovil(this);
+    const int margen = movil ? 12 : 20;
+    const int anchoDisponible = qMax(240, width() - margen * 2);
+    const int ancho = qMin(380, anchoDisponible);
+    alertaPacienteActual->setFixedWidth(ancho);
+    alertaPacienteActual->adjustSize();
+    const int x = qMax(margen, width() - alertaPacienteActual->width() - margen);
+    alertaPacienteActual->move(x, margen);
+    alertaPacienteActual->raise();
 }
 
 void MainWindow::setDashboardLoading(bool cargando) {
@@ -653,13 +1042,64 @@ void MainWindow::setDashboardLoading(bool cargando) {
     }
 }
 
+void MainWindow::aplicarModoResponsivoTabla(bool movil) {
+    if (tablaPendientes == nullptr) {
+        return;
+    }
+    QHeaderView* encabezado = tablaPendientes->horizontalHeader();
+    const int columnasOcultasMovil[] = {0, 1, 3, 5, 6, 7};
+    for (int columna : columnasOcultasMovil) {
+        tablaPendientes->setColumnHidden(columna, movil);
+    }
+    tablaPendientes->setWordWrap(movil);
+    tablaPendientes->horizontalHeader()->setMinimumSectionSize(36);
+    if (movil) {
+        for (int columna : columnasOcultasMovil) {
+            encabezado->setSectionResizeMode(columna, QHeaderView::Fixed);
+        }
+        tablaPendientes->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+        encabezado->setSectionResizeMode(2, QHeaderView::Stretch);
+        encabezado->setSectionResizeMode(4, QHeaderView::Fixed);
+        encabezado->setSectionResizeMode(columnaAcciones, QHeaderView::Fixed);
+        tablaPendientes->setColumnWidth(4, 52);
+        tablaPendientes->setColumnWidth(columnaAcciones, 160);
+    } else {
+        tablaPendientes->setHorizontalScrollBarPolicy(Qt::ScrollBarAsNeeded);
+        for (int columna : {0, 3, 4, 5, 7}) {
+            encabezado->setSectionResizeMode(columna, QHeaderView::ResizeToContents);
+        }
+        for (int columna : {1, 2, 6}) {
+            encabezado->setSectionResizeMode(columna, QHeaderView::Stretch);
+        }
+        encabezado->setSectionResizeMode(columnaAcciones, QHeaderView::Fixed);
+        tablaPendientes->setColumnWidth(columnaAcciones, 196);
+    }
+    ajustarLayoutAccionesTabla(movil);
+}
+
+void MainWindow::ajustarLayoutAccionesTabla(bool movil) {
+    if (tablaPendientes == nullptr) {
+        return;
+    }
+    for (int fila = 0; fila < tablaPendientes->rowCount(); ++fila) {
+        if (auto* contenedor = tablaPendientes->cellWidget(fila, columnaAcciones)) {
+            if (auto* layoutBotones = qobject_cast<QHBoxLayout*>(contenedor->layout())) {
+                layoutBotones->setContentsMargins(movil ? 4 : 10, movil ? 4 : 8,
+                                                  movil ? 4 : 10, movil ? 4 : 8);
+                layoutBotones->setSpacing(movil ? 4 : 8);
+            }
+        }
+    }
+}
+
 void MainWindow::reconstruirTablaPacientes() {
     tablaPendientes->setRowCount(0);
     filasPacientes.clear();
+    const bool movil = width() < 768;
 
-    auto agregarFila = [this](int id, const QString& cedula, const QString& nombre, int edad,
-                              int nivel, int puntaje, const QString& sintomas,
-                              bool ingresado) {
+    auto agregarFila = [this, movil](int id, const QString& cedula, const QString& nombre, int edad,
+                                     int nivel, int puntaje, const QString& sintomas,
+                                     bool ingresado) {
         const int fila = tablaPendientes->rowCount();
         tablaPendientes->insertRow(fila);
 
@@ -667,7 +1107,7 @@ void MainWindow::reconstruirTablaPacientes() {
             QString::number(id),
             cedula.isEmpty() ? QString("Sin cédula") : cedula,
             nombre,
-            QString::number(edad),
+            edad > 0 ? QString::number(edad) : QString("N/D"),
             QString(),
             QString::number(puntaje),
             resumirSintomas(sintomas)
@@ -696,8 +1136,9 @@ void MainWindow::reconstruirTablaPacientes() {
 
         auto* contenedor = new QWidget(tablaPendientes);
         auto* botonesFila = new QHBoxLayout(contenedor);
-        botonesFila->setContentsMargins(6, 4, 6, 4);
-        botonesFila->setSpacing(6);
+        botonesFila->setContentsMargins(movil ? 4 : 10, movil ? 4 : 8,
+                                        movil ? 4 : 10, movil ? 4 : 8);
+        botonesFila->setSpacing(movil ? 4 : 8);
         botonesFila->setAlignment(Qt::AlignCenter);
 
         auto* boton = new QPushButton(ingresado ? "Dar de alta" : "Ingresar", contenedor);
@@ -713,24 +1154,47 @@ void MainWindow::reconstruirTablaPacientes() {
             connect(boton, &QPushButton::clicked, this, [this, fila]() { ingresarFila(fila); });
         }
         botonesFila->addWidget(boton);
+
+#ifdef HAVE_QR_FEATURES
+        if (!ingresado) {
+            auto* btnVerQr = new QPushButton(contenedor);
+            btnVerQr->setIcon(crearIconoDoble(":/resources/eye.png", ":/resources/scan_icon.png"));
+            btnVerQr->setIconSize(QSize(40, 18));
+            btnVerQr->setToolTip("Ver código QR");
+            btnVerQr->setAccessibleName("Ver QR");
+            btnVerQr->setFixedSize(44, 44);
+            btnVerQr->setStyleSheet("background-color: #0ea5e9; border: none; border-radius: 4px; padding: 0px;");
+            btnVerQr->setCursor(Qt::PointingHandCursor);
+            connect(btnVerQr, &QPushButton::clicked, this, [this, fila]() { mostrarQrPaciente(fila); });
+            botonesFila->addWidget(btnVerQr);
+        }
+#endif
+
         tablaPendientes->setCellWidget(fila, columnaAcciones, contenedor);
 
         filasPacientes.append({ingresado, id});
     };
 
+    // MinHeap de DeSiGNAR: inserción/extracción O(log N) por paciente.
+    Designar::DynHeap<PacienteTemp, ComparadorPacientePendiente> pacientesEnEspera;
     for (const PacienteTemp& paciente : pendientesActuales) {
+        pacientesEnEspera.insert(paciente);
+    }
+    while (!pacientesEnEspera.is_empty()) {
+        const PacienteTemp paciente = pacientesEnEspera.get();
         agregarFila(paciente.id, paciente.cedula,
-                    QString("%1 %2").arg(paciente.firstName, paciente.lastName).trimmed(),
+                    nombreVisiblePaciente(paciente.firstName, paciente.lastName),
                     paciente.age, paciente.triageLevel, paciente.triageScore, paciente.symptoms,
                     false);
     }
     for (const PacienteIngresado& paciente : admitidosActuales) {
         agregarFila(paciente.patientId, paciente.cedula,
-                    QString("%1 %2").arg(paciente.firstName, paciente.lastName).trimmed(),
+                    nombreVisiblePaciente(paciente.firstName, paciente.lastName),
                     paciente.age, paciente.triageLevel, paciente.triageScore, paciente.symptoms,
                     true);
     }
 
+    ajustarLayoutAccionesTabla(movil);
     aplicarFiltroTabla();
 }
 
@@ -785,13 +1249,32 @@ void MainWindow::actualizarBarraOcupacion() {
 void MainWindow::mostrarDialogoKpis() {
     QDialog dialog(this);
     dialog.setWindowTitle("Panel de KPIs");
-    dialog.resize(qMin(920, qMax(320, width() - 40)), qMin(640, qMax(320, height() - 40)));
+    dialog.setSizeGripEnabled(true);
+
+    const bool movil = UiResponsive::esModoMovil(this);
+    UiResponsive::ajustarDialogo(&dialog, QSize(920, 640), this);
 
     auto* layout = new QVBoxLayout(&dialog);
+    layout->setContentsMargins(movil ? 8 : 12, movil ? 8 : 12,
+                               movil ? 8 : 12, movil ? 8 : 12);
+    layout->setSpacing(movil ? 8 : 12);
+
     auto* pestañas = new QTabWidget(&dialog);
     pestañas->setElideMode(Qt::ElideRight);
     pestañas->setUsesScrollButtons(true);
-    layout->addWidget(pestañas);
+    pestañas->setMinimumWidth(0);
+
+    auto agregarPestana = [pestañas, movil](QWidget* contenido,
+                                                  const QString& titulo) {
+        contenido->setMinimumWidth(0);
+        auto* scroll = new QScrollArea(pestañas);
+        scroll->setWidgetResizable(true);
+        scroll->setFrameShape(QFrame::NoFrame);
+        scroll->setMinimumWidth(0);
+        UiResponsive::configurarScroll(scroll, movil);
+        scroll->setWidget(contenido);
+        pestañas->addTab(scroll, titulo);
+    };
 
     auto* resumen = new QWidget(&dialog);
     auto* layoutResumen = new QVBoxLayout(resumen);
@@ -805,11 +1288,11 @@ void MainWindow::mostrarDialogoKpis() {
              .arg(lblKpiUrgencia->text()), resumen);
     textoResumen->setWordWrap(true);
     layoutResumen->addWidget(textoResumen);
-    pestañas->addTab(resumen, "Resumen");
+    agregarPestana(resumen, "Resumen");
 
     auto* panelCriticos = new PanelKpi3Widget(&dialog);
     panelCriticos->setPendientes(pendientesActuales);
-    pestañas->addTab(panelCriticos, "Nivel I/II en espera");
+    agregarPestana(panelCriticos, "Nivel I/II en espera");
 
     auto* panelTendencias = new PanelKpi7Widget(centerIdActual, &dialog);
     connect(panelTendencias, &PanelKpi7Widget::solicitarTendencias, &dialog,
@@ -820,8 +1303,17 @@ void MainWindow::mostrarDialogoKpis() {
                     panelTendencias->setTendencias(tendencias);
                 }
             });
-    pestañas->addTab(panelTendencias, "Tendencias (histórico)");
+    agregarPestana(panelTendencias, "Tendencias (histórico)");
     api->fetchTrends(centerIdActual, 7);
+
+    // Las tablas internas también reciben gesto táctil en móvil.
+    for (auto* area : dialog.findChildren<QAbstractScrollArea*>()) {
+        if (qobject_cast<QScrollArea*>(area) == nullptr) {
+            UiResponsive::configurarScroll(area, movil);
+        }
+    }
+
+    layout->addWidget(pestañas, 1);
 
     auto* botonCerrar = new QPushButton("Cerrar", &dialog);
     connect(botonCerrar, &QPushButton::clicked, &dialog, &QDialog::accept);
@@ -861,10 +1353,13 @@ void MainWindow::ingresarFila(int fila) {
             cedula.clear();
         }
         if (auto* item = tablaPendientes->item(fila, 2)) {
-            const QStringList partes = item->text().split(' ', Qt::SkipEmptyParts);
-            if (!partes.isEmpty()) {
-                nombre = partes.first();
-                apellido = partes.mid(1).join(' ');
+            const QString texto = item->text();
+            if (texto != QStringLiteral("Paciente sin nombre")) {
+                const QStringList partes = texto.split(' ', Qt::SkipEmptyParts);
+                if (!partes.isEmpty()) {
+                    nombre = partes.first();
+                    apellido = partes.mid(1).join(' ');
+                }
             }
         }
     }
@@ -894,9 +1389,30 @@ void MainWindow::darAltaFila(int fila) {
         nombre = "Paciente sin nombre";
     }
 
+    QString cedula;
+    for (const PacienteIngresado& paciente : admitidosActuales) {
+        if (paciente.patientId == patientId) {
+            cedula = paciente.cedula.trimmed();
+            break;
+        }
+    }
+    if (cedula.isEmpty()) {
+        if (auto* item = tablaPendientes->item(fila, 1)) {
+            cedula = item->text().trimmed();
+        }
+        if (cedula == "Sin cédula") {
+            cedula.clear();
+        }
+    }
+    if (cedula.isEmpty()) {
+        QMessageBox::warning(this, "Dar de alta",
+                             "No se pudo obtener la cédula del paciente para dar de alta.");
+        return;
+    }
+
     const auto respuesta = QMessageBox::question(
         this, "Dar de alta",
-        QString("¿Dar de alta a %1 (ID %2)?").arg(nombre).arg(patientId),
+        QString("¿Dar de alta a %1 (Cédula %2)?").arg(nombre, cedula),
         QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
     if (respuesta != QMessageBox::Yes) {
         return;
@@ -904,9 +1420,119 @@ void MainWindow::darAltaFila(int fila) {
 
     operacionDashboardEnCurso = true;
     setDashboardLoading(true);
-    api->dischargePatientById(centerIdActual, patientId);
+    api->dischargePatient(centerIdActual, cedula);
 }
 
 void MainWindow::enviarPaciente(const QJsonObject& datos) {
     api->createTempPatient(datos);
 }
+
+#ifdef HAVE_QR_FEATURES
+void MainWindow::abrirDialogoQr()
+{
+    DialogoIngresoQr dlg(this);
+    if (dlg.exec() != QDialog::Accepted) {
+        return;
+    }
+
+    QString cedula = dlg.cedula();
+    int tempId = -1;
+    const QString nombreQr = dlg.nombre();
+    const QString apellidoQr = dlg.apellido();
+
+    // El QR no incluye cédula; se localiza al paciente por nombre y apellido.
+    // Un paciente desconocido sin nombre no se puede identificar de forma única
+    // por este medio; debe ingresarse desde la fila del dashboard.
+    if (!esNombreQrNoInformado(nombreQr) || !esNombreQrNoInformado(apellidoQr)) {
+        for (const auto& p : pendientesActuales) {
+            if (p.firstName == nombreQr && p.lastName == apellidoQr) {
+                tempId = p.id;
+                break;
+            }
+        }
+    }
+
+    if (tempId == -1) {
+        QMessageBox::warning(this, "No encontrado",
+                             "El paciente no se encuentra en la cola de espera.");
+        return;
+    }
+
+    operacionDashboardEnCurso = true;
+    setDashboardLoading(true);
+    api->admitPatient(centerIdActual, tempId, cedula, dlg.nombre(), dlg.apellido());
+}
+
+void MainWindow::mostrarQrPaciente(int fila)
+{
+    if (fila < 0 || fila >= filasPacientes.size()) {
+        return;
+    }
+
+    const FilaPaciente& seleccion = filasPacientes.at(fila);
+    const PacienteTemp* encontrado = nullptr;
+    for (const PacienteTemp& pendiente : pendientesActuales) {
+        if (pendiente.id == seleccion.id) {
+            encontrado = &pendiente;
+            break;
+        }
+    }
+    if (!encontrado) {
+        return;
+    }
+    const PacienteTemp& p = *encontrado;
+
+    QDialog dlg(this);
+    dlg.setWindowTitle("Código QR del Paciente");
+    dlg.setMinimumSize(0, 0);
+    dlg.setSizeGripEnabled(true);
+
+    const bool movil = UiResponsive::esModoMovil(this);
+    auto* layout = new QVBoxLayout(&dlg);
+    layout->setContentsMargins(movil ? 10 : 14, movil ? 10 : 14,
+                               movil ? 10 : 14, movil ? 10 : 14);
+    layout->setSpacing(10);
+
+    auto* scroll = new QScrollArea(&dlg);
+    scroll->setWidgetResizable(true);
+    scroll->setFrameShape(QFrame::NoFrame);
+    UiResponsive::configurarScroll(scroll, movil);
+
+    auto* contenido = new QWidget();
+    auto* layoutContenido = new QVBoxLayout(contenido);
+    layoutContenido->setContentsMargins(0, 0, 0, 0);
+    layoutContenido->setSpacing(10);
+
+    auto* titulo = new QLabel(
+        QString("Paciente: %1").arg(nombreVisiblePaciente(p.firstName, p.lastName)), contenido);
+    titulo->setStyleSheet("font-weight: bold; font-size: 14px;");
+    titulo->setAlignment(Qt::AlignCenter);
+    titulo->setWordWrap(true);
+
+    auto* qrWidget = new QrPacienteWidget(contenido);
+    qrWidget->setDatosPaciente(
+        p.firstName,
+        p.lastName,
+        p.age,
+        "Ninguno",
+        "General",
+        p.symptoms,
+        p.triageLevel
+    );
+
+    layoutContenido->addWidget(titulo);
+    layoutContenido->addWidget(qrWidget, 1, Qt::AlignCenter);
+    scroll->setWidget(contenido);
+    layout->addWidget(scroll, 1);
+
+    auto* btnCerrar = new QPushButton("Cerrar", &dlg);
+    btnCerrar->setMinimumHeight(44);
+    btnCerrar->setStyleSheet("background-color: #18B5A7; color: white; font-weight: bold; padding: 8px; border-radius: 6px;");
+    connect(btnCerrar, &QPushButton::clicked, &dlg, &QDialog::accept);
+    layout->addWidget(btnCerrar);
+
+    UiResponsive::ajustarDialogo(&dlg, QSize(440, 620), this);
+    dlg.exec();
+}
+
+#endif

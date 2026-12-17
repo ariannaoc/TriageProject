@@ -9,6 +9,10 @@
 
 namespace {
 constexpr int kTimeoutMs = 8000;
+// URL base usada por el APK Android y por defecto en escritorio. Debe apuntar
+// a la IP LAN de la maquina que ejecuta triage_api (misma red Wi-Fi del movil).
+// Se puede sobreescribir con la variable de entorno TRIAGE_API_URL.
+constexpr const char* kApiBaseUrlPorDefecto = "http://192.168.1.129:8081";
 }
 
 #ifndef TRIAGE_API_URL_DEFAULT
@@ -37,11 +41,11 @@ void ApiClient::fetchCenters() {
     get("/api/centers", "centers");
 }
 
-void ApiClient::fetchPendingPatients(int centerId) {
+void ApiClient::fetchPendingPatients(int centerId, bool silenciosa) {
     QNetworkRequest request(endpoint(QString("/api/centers/%1/pending").arg(centerId)));
     QNetworkReply* reply = manager.get(request);
     reply->setProperty("centerId", centerId);
-    prepareReply(reply, "pending");
+    prepareReply(reply, silenciosa ? "pending-silent" : "pending");
 }
 
 void ApiClient::fetchAdmittedPatients(int centerId) {
@@ -78,11 +82,6 @@ void ApiClient::admitPatient(int centerId, int tempId, const QString& cedula,
 void ApiClient::dischargePatient(int centerId, const QString& cedula) {
     postJson(QString("/api/centers/%1/discharge/%2").arg(centerId).arg(cedula),
              QJsonObject{}, "discharge");
-}
-
-void ApiClient::dischargePatientById(int centerId, int patientId) {
-    postJson(QString("/api/centers/%1/discharge-id/%2").arg(centerId).arg(patientId),
-             QJsonObject{}, "discharge-id");
 }
 
 QUrl ApiClient::endpoint(const QString& path) const {
@@ -135,6 +134,19 @@ void ApiClient::onFinished(QNetworkReply* reply) {
     const bool jsonValido = parseError.error == QJsonParseError::NoError;
     const QJsonObject body = jsonValido ? doc.object() : QJsonObject{};
 
+    if (operation == "create" && status == 409 && jsonValido &&
+        body.value("status").toString() == QStringLiteral("duplicate")) {
+        QString mensaje = body.value("message").toString();
+        if (mensaje.isEmpty()) {
+            mensaje = body.value("error").toString(
+                "Este paciente ya se encuentra registrado en la cola de espera.");
+        }
+        emit duplicatePatient(mensaje);
+        emit requestFinished();
+        reply->deleteLater();
+        return;
+    }
+
     // Qt marca error también para respuestas HTTP 4xx/5xx; en ese caso el
     // cuerpo del servidor trae el detalle real y no debe descartarse.
     if (reply->error() != QNetworkReply::NoError || status < 200 || status >= 300) {
@@ -185,7 +197,7 @@ void ApiClient::onFinished(QNetworkReply* reply) {
             centros.append(CentroInfo::fromJson(item.toObject()));
         }
         emit centersLoaded(centros);
-    } else if (operation == "pending") {
+    } else if (operation == "pending" || operation == "pending-silent") {
         QVector<PacienteTemp> pacientes;
         for (const QJsonValue& item : body.value("patients").toArray()) {
             pacientes.append(PacienteTemp::fromJson(item.toObject()));
@@ -207,7 +219,7 @@ void ApiClient::onFinished(QNetworkReply* reply) {
         emit operationOk("Paciente registrado en la cola del centro.");
     } else if (operation == "admit") {
         emit operationOk("Paciente admitido correctamente.");
-    } else if (operation == "discharge" || operation == "discharge-id") {
+    } else if (operation == "discharge") {
         emit operationOk("Paciente dado de alta correctamente.");
     }
 

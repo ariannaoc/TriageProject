@@ -1,5 +1,7 @@
 #include "LoginWidget.hpp"
 #include "ApiClient.hpp"
+#include "UiResponsive.hpp"
+#include <QAction>
 #include <QComboBox>
 #include <QFormLayout>
 #include <QHBoxLayout>
@@ -39,13 +41,13 @@ void LoginWidget::configurarUI() {
      
     auto* lblFondo = new QLabel(this);
    lblFondo->setObjectName("lblFondoLogin");
-   lblFondo->setPixmap(QPixmap(":/resources/fondo.png")); 
-   lblFondo->setScaledContents(true);
+   UiResponsive::configurarFondoEscalado(lblFondo, ":/resources/fondo.png");
 
    auto* opacidadFondo = new QGraphicsOpacityEffect(this);
   opacidadFondo->setOpacity(0.25);
   lblFondo->setGraphicsEffect(opacidadFondo);
   lblFondo->setGeometry(rect());
+  UiResponsive::actualizarFondoEscalado(lblFondo);
   lblFondo->lower();
 
     auto* layoutPrincipal = new QVBoxLayout(this);
@@ -87,6 +89,31 @@ void LoginWidget::configurarUI() {
 
     formLogin->addRow("Usuario del Centro:", inputLoginUser);
     formLogin->addRow("Contraseña:", inputLoginPass);
+
+    auto configurarBotonOjo = [](QLineEdit* campo) {
+        QIcon mostrar(":/resources/eye.png");
+        QIcon ocultar(":/resources/disble_eye.png");
+        if (mostrar.isNull()) {
+            mostrar = ocultar;
+        }
+        if (ocultar.isNull()) {
+            ocultar = mostrar;
+        }
+
+        QAction* accion = campo->addAction(mostrar, QLineEdit::TrailingPosition);
+        accion->setToolTip("Mostrar contraseña");
+        QObject::connect(accion, &QAction::triggered, campo,
+                         [campo, accion, mostrar, ocultar]() {
+                             const bool estabaOculto =
+                                 campo->echoMode() == QLineEdit::Password;
+                             campo->setEchoMode(estabaOculto ? QLineEdit::Normal
+                                                             : QLineEdit::Password);
+                             accion->setIcon(estabaOculto ? ocultar : mostrar);
+                             accion->setToolTip(estabaOculto ? "Ocultar contraseña"
+                                                             : "Mostrar contraseña");
+                         });
+    };
+    configurarBotonOjo(inputLoginPass);
 
     btnEntrar = new QPushButton("Iniciar Sesión", this);
     btnEntrar->setMinimumHeight(42);
@@ -142,6 +169,7 @@ void LoginWidget::configurarUI() {
     inputRegPass = new QLineEdit(this);
     inputRegPass->setEchoMode(QLineEdit::Password);
     inputRegPass->setPlaceholderText("Contraseña de acceso");
+    configurarBotonOjo(inputRegPass);
 
     formReg->addRow("Nombre del Centro:", inputRegNombreCentro);
     formReg->addRow("Clasificación MPPS:", comboRegTipoCentro);
@@ -232,9 +260,8 @@ void LoginWidget::resizeEvent(QResizeEvent* event) {
     QWidget::resizeEvent(event);
     if (auto* lblFondo = findChild<QLabel*>("lblFondoLogin")) {
         lblFondo->setGeometry(rect());
+        UiResponsive::actualizarFondoEscalado(lblFondo);
         lblFondo->lower();
-  
-  
     }
     const bool esMovil = width() < 768;
 

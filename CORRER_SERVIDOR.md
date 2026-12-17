@@ -172,6 +172,17 @@ git checkout -- data/temp_patients.json
 
 Si usas `build/data/temp_patients.json`, esa carpeta es generada y no está
 versionada; puedes borrarla o dejarla, el servidor la recrea cuando haga falta.
+Los pacientes pendientes con `created_at` de más de 72 horas (o con fecha
+inválida) se eliminan automáticamente al arrancar y en cada consulta/registro
+de pendientes; el servidor guarda `created_at` en UTC al registrar un paciente.
+Un POST con el mismo nombre/apellido normalizado (ambos no vacíos) y los
+mismos síntomas que un pendiente existente responde `409` y no agrega otro
+registro.
+
+Nombre, apellido y edad son opcionales para pacientes desconocidos: se aceptan
+cadenas vacías y `age: 0`, que significa edad no informada. Al arrancar, si una
+base existente todavía tiene `CHECK(age > 0)` en `patients`, el servidor la
+migra automáticamente a `CHECK(age >= 0)` conservando las admisiones.
 
 ## 7. Variables de entorno
 
@@ -245,7 +256,7 @@ cmake -S . -B build_android \
 | GET | `/api/centers/:id/pending` | Pacientes pendientes del centro |
 | GET | `/api/centers/:id/admitted` | Pacientes admitidos del centro |
 | GET | `/api/centers/:id/trends?days=N` | Tendencias del centro |
-| POST | `/api/temp-patients` | Registrar paciente temporal |
+| POST | `/api/temp-patients` | Registrar paciente temporal (`409` si está duplicado) |
 | POST | `/api/centers/:id/admit/:tempId` | Admitir paciente temporal |
 | POST | `/api/centers/:id/discharge/:cedula` | Dar de alta por cédula |
 | POST | `/api/centers/:id/discharge-id/:patientId` | Dar de alta por ID |

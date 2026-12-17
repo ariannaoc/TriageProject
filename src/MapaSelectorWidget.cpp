@@ -2,6 +2,7 @@
 
 #include <QFrame>
 #include <QHBoxLayout>
+#include <QIcon>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -265,6 +266,8 @@ MapaSelectorWidget::MapaSelectorWidget(QWidget* parent) : QWidget(parent) {
     buscador_->setMinimumWidth(0);
     buscador_->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
     btnBuscar_ = new QPushButton("Buscar", this);
+    btnBuscar_->setIcon(QIcon(":/resources/search.png"));
+    btnBuscar_->setIconSize(QSize(18, 18));
     btnBuscar_->setMinimumWidth(0);
     btnBuscar_->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
     filaBusqueda_->addWidget(buscador_, 1);

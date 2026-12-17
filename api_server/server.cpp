@@ -5,9 +5,12 @@
 #include <iomanip>
 #include <mutex>
 #include <string>
+#include <vector>
 #include <filesystem>
 #include <chrono>
 #include <ctime>
+#include <cctype>
+#include <cstdio>
 #include <cstdlib>
 #include <sqlite3.h>
 #include <openssl/sha.h>
@@ -136,6 +139,105 @@ bool columnaExiste(sqlite3* db, const char* tabla, const char* columna) {
     return existe;
 }
 
+bool tablaPacientesRequiereMigracionEdad(sqlite3* db) {
+    sqlite3_stmt* stmt = nullptr;
+    const char* sql = "SELECT sql FROM sqlite_master WHERE type='table' AND name='patients';";
+    if (sqlite3_prepare_v2(db, sql, -1, &stmt, nullptr) != SQLITE_OK) {
+        return false;
+    }
+    bool requiere = false;
+    if (sqlite3_step(stmt) == SQLITE_ROW) {
+        const auto* definicion = sqlite3_column_text(stmt, 0);
+        if (definicion != nullptr) {
+            std::string compacta;
+            for (const char* p = reinterpret_cast<const char*>(definicion); *p != '\0'; ++p) {
+                if (!std::isspace(static_cast<unsigned char>(*p))) {
+                    compacta.push_back(*p);
+                }
+            }
+            requiere = compacta.find("CHECK(age>0)") != std::string::npos;
+        }
+    }
+    sqlite3_finalize(stmt);
+    return requiere;
+}
+
+// La edad 0 representa "no informada". Las bases creadas con el esquema
+// anterior tienen CHECK(age > 0), así que se reconstruye patients para
+// aceptar el valor sin perder las admisiones existentes.
+bool migrarRestriccionEdadPacientes(sqlite3* db, std::string& mensajeError) {
+    if (!tablaPacientesRequiereMigracionEdad(db)) {
+        return true;
+    }
+
+    auto ejecutar = [&](const char* sql) -> bool {
+        char* error = nullptr;
+        if (sqlite3_exec(db, sql, nullptr, nullptr, &error) != SQLITE_OK) {
+            mensajeError = error != nullptr ? error : sqlite3_errmsg(db);
+            sqlite3_free(error);
+            return false;
+        }
+        return true;
+    };
+
+    if (!ejecutar("PRAGMA foreign_keys = OFF;")) {
+        return false;
+    }
+    if (!ejecutar("BEGIN IMMEDIATE;")) {
+        sqlite3_exec(db, "PRAGMA foreign_keys = ON;", nullptr, nullptr, nullptr);
+        return false;
+    }
+
+    const char* pasos[] = {
+        R"(CREATE TABLE patients_new (
+            cedula TEXT PRIMARY KEY,
+            center_id INTEGER NOT NULL,
+            first_name TEXT NOT NULL,
+            last_name TEXT NOT NULL,
+            age INTEGER NOT NULL CHECK(age >= 0),
+            sex TEXT CHECK(sex IN ('M','F')),
+            triage_level INTEGER,
+            triage_score INTEGER,
+            source TEXT NOT NULL CHECK(source IN ('SYSTEM','MANUAL')),
+            status TEXT NOT NULL CHECK(status IN ('ADMITTED','DISCHARGED')),
+            admission_date DATETIME DEFAULT CURRENT_TIMESTAMP,
+            discharge_date DATETIME NULL,
+            symptoms TEXT NULL,
+            FOREIGN KEY (center_id) REFERENCES centers(center_id)
+        );)",
+        R"(INSERT INTO patients_new (
+            cedula, center_id, first_name, last_name, age, sex,
+            triage_level, triage_score, source, status,
+            admission_date, discharge_date, symptoms
+        )
+        SELECT
+            cedula, center_id, first_name, last_name, age, sex,
+            triage_level, triage_score, source, status,
+            admission_date, discharge_date, symptoms
+        FROM patients;)",
+        "DROP TABLE patients;",
+        "ALTER TABLE patients_new RENAME TO patients;",
+        "CREATE INDEX IF NOT EXISTS idx_patients_cedula ON patients(cedula);",
+        "CREATE INDEX IF NOT EXISTS idx_patients_center_status ON patients(center_id, status);"
+    };
+
+    for (const char* paso : pasos) {
+        if (!ejecutar(paso)) {
+            sqlite3_exec(db, "ROLLBACK;", nullptr, nullptr, nullptr);
+            sqlite3_exec(db, "PRAGMA foreign_keys = ON;", nullptr, nullptr, nullptr);
+            return false;
+        }
+    }
+
+    if (!ejecutar("COMMIT;")) {
+        sqlite3_exec(db, "ROLLBACK;", nullptr, nullptr, nullptr);
+        sqlite3_exec(db, "PRAGMA foreign_keys = ON;", nullptr, nullptr, nullptr);
+        return false;
+    }
+    sqlite3_exec(db, "PRAGMA foreign_keys = ON;", nullptr, nullptr, nullptr);
+    return true;
+}
+
 // Bases de datos creadas con el esquema anterior (solo datos demográficos)
 // necesitan las columnas de admisión que usa el controlador. Se añaden sin
 // perder los pacientes ya registrados.
@@ -168,6 +270,10 @@ bool migrarEsquemaPacientes(sqlite3* db, std::string& mensajeError) {
             sqlite3_free(error);
             return false;
         }
+    }
+
+    if (!migrarRestriccionEdadPacientes(db, mensajeError)) {
+        return false;
     }
 
     sqlite3_exec(db,
@@ -277,6 +383,188 @@ std::string sha256(const std::string &input)
     return ss.str();
 }
 
+bool parsearIsoUtc(const std::string& texto, std::time_t& salida)
+{
+    int anio = 0;
+    int mes = 0;
+    int dia = 0;
+    int hora = 0;
+    int minuto = 0;
+    int segundo = 0;
+    int consumidos = 0;
+    if (std::sscanf(texto.c_str(), "%4d-%2d-%2dT%2d:%2d:%2d%n",
+                    &anio, &mes, &dia, &hora, &minuto, &segundo, &consumidos) != 6) {
+        return false;
+    }
+    if (anio < 1970 || mes < 1 || mes > 12 || dia < 1 || dia > 31 ||
+        hora < 0 || hora > 23 || minuto < 0 || minuto > 59 ||
+        segundo < 0 || segundo > 60) {
+        return false;
+    }
+
+    size_t pos = static_cast<size_t>(consumidos);
+    if (pos < texto.size() && texto[pos] == '.') {
+        ++pos;
+        while (pos < texto.size() && std::isdigit(static_cast<unsigned char>(texto[pos]))) {
+            ++pos;
+        }
+    }
+
+    int desfaseSegundos = 0;
+    if (pos < texto.size() && (texto[pos] == 'Z' || texto[pos] == 'z')) {
+        ++pos;
+    } else if (pos < texto.size() && (texto[pos] == '+' || texto[pos] == '-')) {
+        const int signo = texto[pos] == '+' ? 1 : -1;
+        ++pos;
+        int horasDesfase = 0;
+        int minutosDesfase = 0;
+        int consumidosDesfase = 0;
+        if (std::sscanf(texto.c_str() + pos, "%2d:%2d%n",
+                        &horasDesfase, &minutosDesfase, &consumidosDesfase) != 2) {
+            return false;
+        }
+        if (horasDesfase < 0 || horasDesfase > 23 ||
+            minutosDesfase < 0 || minutosDesfase > 59) {
+            return false;
+        }
+        desfaseSegundos = signo * (horasDesfase * 3600 + minutosDesfase * 60);
+        pos += static_cast<size_t>(consumidosDesfase);
+    }
+    if (pos != texto.size()) {
+        return false;
+    }
+
+    std::tm tm{};
+    tm.tm_year = anio - 1900;
+    tm.tm_mon = mes - 1;
+    tm.tm_mday = dia;
+    tm.tm_hour = hora;
+    tm.tm_min = minuto;
+    tm.tm_sec = segundo;
+    const std::time_t base = timegm(&tm);
+    if (base == static_cast<std::time_t>(-1)) {
+        return false;
+    }
+    salida = base - desfaseSegundos;
+    return true;
+}
+
+std::string fechaUtcActualIso()
+{
+    const auto ahora = std::chrono::system_clock::now();
+    const std::time_t tiempo = std::chrono::system_clock::to_time_t(ahora);
+    std::tm tm{};
+    gmtime_r(&tiempo, &tm);
+    char buffer[32];
+    if (std::strftime(buffer, sizeof(buffer), "%Y-%m-%dT%H:%M:%SZ", &tm) == 0) {
+        return "";
+    }
+    return std::string(buffer);
+}
+
+std::string normalizarTextoComparacion(const std::string& texto)
+{
+    std::string resultado;
+    bool espacioPendiente = false;
+    for (unsigned char caracter : texto) {
+        if (std::isspace(caracter)) {
+            if (!resultado.empty()) {
+                espacioPendiente = true;
+            }
+            continue;
+        }
+        if (espacioPendiente) {
+            resultado.push_back(' ');
+            espacioPendiente = false;
+        }
+        resultado.push_back(static_cast<char>(std::tolower(caracter)));
+    }
+    return resultado;
+}
+
+std::vector<int> idsSintomasOrdenados(const json& paciente)
+{
+    std::vector<int> ids;
+    if (paciente.is_object() && paciente.contains("symptom_ids") &&
+        paciente["symptom_ids"].is_array()) {
+        for (const auto& id : paciente["symptom_ids"]) {
+            if (id.is_number_integer()) {
+                ids.push_back(id.get<int>());
+            }
+        }
+    }
+    std::sort(ids.begin(), ids.end());
+    return ids;
+}
+
+bool sonPacientesDuplicados(const json& a, const json& b)
+{
+    if (!a.is_object() || !b.is_object()) {
+        return false;
+    }
+    const std::string nombreA =
+        normalizarTextoComparacion(a.value("first_name", std::string("")));
+    const std::string nombreB =
+        normalizarTextoComparacion(b.value("first_name", std::string("")));
+    const std::string apellidoA =
+        normalizarTextoComparacion(a.value("last_name", std::string("")));
+    const std::string apellidoB =
+        normalizarTextoComparacion(b.value("last_name", std::string("")));
+    if (nombreA.empty() || apellidoA.empty() ||
+        nombreA != nombreB || apellidoA != apellidoB) {
+        return false;
+    }
+
+    const std::vector<int> idsA = idsSintomasOrdenados(a);
+    const std::vector<int> idsB = idsSintomasOrdenados(b);
+    if (!idsA.empty() && !idsB.empty()) {
+        return idsA == idsB;
+    }
+    const std::string sintomasA =
+        normalizarTextoComparacion(a.value("symptoms", std::string("")));
+    const std::string sintomasB =
+        normalizarTextoComparacion(b.value("symptoms", std::string("")));
+    return !sintomasA.empty() && sintomasA == sintomasB;
+}
+
+bool purgarTemporalesExpirados(json& data)
+{
+    if (!data.is_object()) {
+        data = json{{"pending_patients", json::array()}};
+        return true;
+    }
+    if (!data.contains("pending_patients") || !data["pending_patients"].is_array()) {
+        data["pending_patients"] = json::array();
+        return true;
+    }
+
+    const auto ahora = std::chrono::system_clock::now();
+    const auto ttl = std::chrono::hours(72);
+    json vigentes = json::array();
+    bool cambio = false;
+    for (const auto& paciente : data["pending_patients"]) {
+        std::time_t creado = 0;
+        const bool fechaValida =
+            paciente.is_object() && paciente.contains("created_at") &&
+            paciente["created_at"].is_string() &&
+            parsearIsoUtc(paciente["created_at"].get<std::string>(), creado);
+        if (!fechaValida) {
+            cambio = true;
+            continue;
+        }
+        const auto instante = std::chrono::system_clock::from_time_t(creado);
+        if (ahora - instante > ttl) {
+            cambio = true;
+            continue;
+        }
+        vigentes.push_back(paciente);
+    }
+    if (cambio) {
+        data["pending_patients"] = std::move(vigentes);
+    }
+    return cambio;
+}
+
 json readTempPatients()
 {
     std::ifstream file(TEMP_JSON_PATH);
@@ -335,6 +623,14 @@ int main(int argc, char* argv[])
         return 1;
     }
     std::cout << "Pacientes temporales: " << TEMP_JSON_PATH << std::endl;
+
+    {
+        std::lock_guard<std::mutex> lock(json_mutex);
+        json datosTemporales = readTempPatients();
+        if (purgarTemporalesExpirados(datosTemporales)) {
+            writeTempPatients(datosTemporales);
+        }
+    }
 
     if (modoDebug) {
         std::cout << "Modo debug activado: se registrarán las peticiones HTTP." << std::endl;
@@ -466,6 +762,9 @@ int main(int argc, char* argv[])
         std::lock_guard<std::mutex> lock(json_mutex);
 
         json data = readTempPatients();
+        if (purgarTemporalesExpirados(data)) {
+            writeTempPatients(data);
+        }
         json filtered = json::array();
 
         for (const auto& p : data["pending_patients"]) {
@@ -592,7 +891,22 @@ int main(int argc, char* argv[])
             std::lock_guard<std::mutex> lock(json_mutex);
 
             json data = readTempPatients();
+            const bool temporalesPurgados = purgarTemporalesExpirados(data);
             auto& list = data["pending_patients"];
+
+            for (const auto& p : list) {
+                if (sonPacientesDuplicados(new_p, p)) {
+                    if (temporalesPurgados) {
+                        writeTempPatients(data);
+                    }
+                    res.status = 409;
+                    res.set_content(json{{"status", "duplicate"},
+                                         {"message", "Este paciente ya se encuentra registrado en la cola de espera."},
+                                         {"patient", p}}.dump(),
+                                    "application/json");
+                    return;
+                }
+            }
 
             int level = new_p.at("triage_level").get<int>();
             int count_same_level = 0;
@@ -614,6 +928,7 @@ int main(int argc, char* argv[])
             }
             new_p["id"] = nuevo_id;
             new_p["source"] = "SYSTEM";
+            new_p["created_at"] = fechaUtcActualIso();
 
             list.push_back(new_p);
             writeTempPatients(data);
@@ -638,6 +953,7 @@ int main(int argc, char* argv[])
 
             std::lock_guard<std::mutex> lock_j(json_mutex);
             json data = readTempPatients();
+            const bool temporalesPurgados = purgarTemporalesExpirados(data);
             auto &list = data["pending_patients"];
 
             int found_idx = -1;
@@ -654,6 +970,9 @@ int main(int argc, char* argv[])
 
             if (found_idx == -1)
             {
+                if (temporalesPurgados) {
+                    writeTempPatients(data);
+                }
                 res.status = 404;
                 res.set_content(R"({"error":"Paciente temporal no encontrado en este centro"})", "application/json");
                 return;
@@ -687,6 +1006,9 @@ int main(int argc, char* argv[])
             std::string fname = payload.value("first_name", target.value("first_name", std::string("")));
             std::string lname = payload.value("last_name", target.value("last_name", std::string("")));
             int age = payload.value("age", target.value("age", 0));
+            if (age < 0) {
+                age = 0;
+            }
             int t_level = target.value("triage_level", 0);
             int t_score = target.value("triage_score", 0);
             std::string symptoms = target.value("symptoms", std::string(""));
