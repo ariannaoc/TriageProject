@@ -7,6 +7,7 @@
 #include <QButtonGroup>
 #include <QColor>
 #include <QDateTime>
+#include <QDesktopServices>
 #include <QEventLoop>
 #include <QFile>
 #include <QFontMetrics>
@@ -1151,7 +1152,7 @@ void FormularioPacienteWidget::enviarFormulario() {
 
     // Capa oscura sobre toda la ventana principal
     QWidget* ventanaBase = window() ? window() : this;
-    const bool esMovil = ventanaBase->width() < 768;
+    const bool esMovil = UiResponsive::esModoMovil(ventanaBase);
     auto* overlay = new QWidget(ventanaBase);
     overlay->setObjectName("overlayModalTriaje");
     overlay->setAttribute(Qt::WA_StyledBackground, true);
@@ -1332,6 +1333,27 @@ void FormularioPacienteWidget::enviarFormulario() {
     detallesCentro->addWidget(lblCamas);
     layoutCentro->addLayout(detallesCentro);
     layoutCuerpo->addWidget(grupoCentro);
+
+    if (esMovil && (nivel == 1 || nivel == 2)) {
+        auto* btnAmbulancia = new QPushButton("Llamar ambulancia (911)", cuerpo);
+        btnAmbulancia->setIcon(QIcon(":/resources/ambulance.png"));
+        btnAmbulancia->setIconSize(QSize(24, 24));
+        btnAmbulancia->setMinimumHeight(48);
+        btnAmbulancia->setCursor(Qt::PointingHandCursor);
+        btnAmbulancia->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+        btnAmbulancia->setStyleSheet(
+            "QPushButton { background-color: #DC2626; color: #FFFFFF; border: none;"
+            "border-radius: 10px; font-size: 15px; font-weight: bold; padding: 10px 16px; }"
+            "QPushButton:hover { background-color: #B91C1C; }"
+            "QPushButton:pressed { background-color: #991B1B; }");
+        connect(btnAmbulancia, &QPushButton::clicked, this, [this]() {
+            if (!QDesktopServices::openUrl(QUrl(QStringLiteral("tel:911")))) {
+                QMessageBox::warning(this, "No se pudo abrir el teléfono",
+                                     "Abra la aplicación de teléfono y marque el 911.");
+            }
+        });
+        layoutCuerpo->addWidget(btnAmbulancia);
+    }
 
 #ifdef HAVE_QR_FEATURES
     // Recuadro 3: Código QR de identificación
