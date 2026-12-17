@@ -10,6 +10,8 @@
   <p>
     <a href="https://docs.google.com/document/d/1Nl5UUs62w-ipdWaBV45ndDVfPUu4FhhkEYKTcXSimkQ/edit?tab=t.0#heading=h.d6f6s1u2oyk5"><strong>Documentación del proyecto</strong></a>
     &middot;
+    <a href="./docs/manual_usuario.pdf"><strong>Manual de usuario</strong></a>
+    &middot;
     <a href="CORRER_SERVIDOR.md"><strong>Guía del servidor</strong></a>
     &middot;
     <a href="COMPILAR_APK.md"><strong>Guía de compilación APK</strong></a>
@@ -17,7 +19,6 @@
 
   <p><em>Proyecto académico desarrollado para la asignatura Programación 3</em></p>
 </div>
-
 ---
 ## Autores
 
