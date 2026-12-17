@@ -45,12 +45,15 @@ void QrPacienteWidget::setDatosPaciente(const QString& nombre, const QString& ap
     else if (nivelTriaje == 3) nivelRom = "III";
     else if (nivelTriaje == 4) nivelRom = "IV";
 
+    const QString edadTexto = edad > 0
+        ? QString("%1 años").arg(edad)
+        : QStringLiteral("No informada");
     m_payload = QString(
         "🚑 PACIENTE TRIAGEME 🚑\n"
         "------------------------\n"
         "👤 Nombre: %1\n"
         "👤 Apellido: %2\n"
-        "🎂 Edad: %3 años\n"
+        "🎂 Edad: %3\n"
         "⚠️ Nivel: %4\n"
         "📍 Área: %5\n"
         "🩺 Síntomas: %6\n"
@@ -58,7 +61,7 @@ void QrPacienteWidget::setDatosPaciente(const QString& nombre, const QString& ap
     ).arg(
         nombre.trimmed().isEmpty() ? "N/A" : nombre.trimmed(),
         apellido.trimmed().isEmpty() ? "N/A" : apellido.trimmed()
-    ).arg(edad).arg(nivelRom).arg(
+    ).arg(edadTexto).arg(nivelRom).arg(
         area.trimmed().isEmpty() ? "General" : area.trimmed(),
         sintomas.trimmed().isEmpty() ? "Ninguno" : sintomas.trimmed(),
         factoresRiesgo.trimmed().isEmpty() ? "Ninguno" : factoresRiesgo.trimmed()

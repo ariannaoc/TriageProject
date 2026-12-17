@@ -11,7 +11,6 @@
 #include <QFile>
 #include <QFontMetrics>
 #include <QFrame>
-#include <QGraphicsDropShadowEffect>
 #include <QGraphicsOpacityEffect>
 #include <QGridLayout>
 #include <QGroupBox>
@@ -185,14 +184,12 @@ void FormularioPacienteWidget::configurarUI() {
     scrollArea->setObjectName("scrollFormulario");
     scrollArea->setWidgetResizable(true);
     scrollArea->setFrameShape(QFrame::NoFrame);
-    scrollArea->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
-    scrollArea->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
     scrollArea->viewport()->setAttribute(Qt::WA_AcceptTouchEvents, true);
-    QScroller::grabGesture(scrollArea->viewport(), QScroller::TouchGesture);
 
     auto* widgetContenido = new QWidget();
     widgetContenido->setObjectName("contenidoFormulario");
     widgetContenido->setMinimumWidth(0);
+    widgetContenido->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
     layoutContenido = new QVBoxLayout(widgetContenido);
     layoutContenido->setContentsMargins(24, 20, 24, 20);
     layoutContenido->setSpacing(14);
@@ -276,10 +273,11 @@ void FormularioPacienteWidget::configurarUI() {
     auto* layEdad = new QVBoxLayout(bloqueEdad);
     layEdad->setContentsMargins(0, 0, 0, 0);
     layEdad->setSpacing(6);
-    auto* lblEdad = new QLabel("Edad:", bloqueEdad);
+    auto* lblEdad = new QLabel("Edad (opcional):", bloqueEdad);
     lblEdad->setStyleSheet("font-weight: 700; color: #1E293B; background: transparent;");
     spinEdad = new QSpinBox(bloqueEdad);
     spinEdad->setRange(0, 120);
+    spinEdad->setSpecialValueText("No informada");
     spinEdad->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
     spinEdad->setAutoFillBackground(true);
     spinEdad->setStyleSheet(
@@ -295,10 +293,10 @@ void FormularioPacienteWidget::configurarUI() {
     auto* layNombre = new QVBoxLayout(bloqueNombre);
     layNombre->setContentsMargins(0, 0, 0, 0);
     layNombre->setSpacing(6);
-    auto* lblNombre = new QLabel("Nombre:", bloqueNombre);
+    auto* lblNombre = new QLabel("Nombre (opcional):", bloqueNombre);
     lblNombre->setStyleSheet("font-weight: 700; color: #1E293B; background: transparent;");
     txtNombre = new QLineEdit(bloqueNombre);
-    txtNombre->setPlaceholderText("Ingrese el nombre");
+    txtNombre->setPlaceholderText("Ingrese el nombre (opcional)");
     txtNombre->setAutoFillBackground(true);
     txtNombre->setStyleSheet(
         "QLineEdit { background-color: #FFFFFF; color: #0F172A; border: 1.5px solid #CBD5E1; border-radius: 10px; padding: 8px 12px; }"
@@ -313,10 +311,10 @@ void FormularioPacienteWidget::configurarUI() {
     auto* layApellido = new QVBoxLayout(bloqueApellido);
     layApellido->setContentsMargins(0, 0, 0, 0);
     layApellido->setSpacing(6);
-    auto* lblApellido = new QLabel("Apellido:", bloqueApellido);
+    auto* lblApellido = new QLabel("Apellido (opcional):", bloqueApellido);
     lblApellido->setStyleSheet("font-weight: 700; color: #1E293B; background: transparent;");
     txtApellido = new QLineEdit(bloqueApellido);
-    txtApellido->setPlaceholderText("Ingrese el apellido");
+    txtApellido->setPlaceholderText("Ingrese el apellido (opcional)");
     txtApellido->setAutoFillBackground(true);
     txtApellido->setStyleSheet(
         "QLineEdit { background-color: #FFFFFF; color: #0F172A; border: 1.5px solid #CBD5E1; border-radius: 10px; padding: 8px 12px; }"
@@ -429,6 +427,7 @@ void FormularioPacienteWidget::configurarUI() {
     layoutClinico->addWidget(widgetCategorias);
 
     widgetPanelSintomas = new QWidget(cajaClinico);
+    widgetPanelSintomas->setMinimumWidth(0);
     widgetPanelSintomas->setStyleSheet("background: transparent;");
     auto* layoutPanelSintomas = new QVBoxLayout(widgetPanelSintomas);
     layoutPanelSintomas->setContentsMargins(0, 0, 0, 0);
@@ -452,6 +451,7 @@ void FormularioPacienteWidget::configurarUI() {
 
     widgetSintomas = new QWidget(widgetPanelSintomas);
     widgetSintomas->setObjectName("contenedorSintomas");
+    widgetSintomas->setMinimumWidth(0);
     layoutSintomas = new FlowLayout(widgetSintomas, 0, 8);
     layoutPanelSintomas->addWidget(widgetSintomas);
 
@@ -478,6 +478,7 @@ void FormularioPacienteWidget::configurarUI() {
     layoutContenido->addStretch();
 
     scrollArea->setWidget(widgetContenido);
+    UiResponsive::configurarScroll(scrollArea, UiResponsive::esModoMovil(this));
     layoutPrincipal->addWidget(scrollArea);
 
     connect(grupoSexo, &QButtonGroup::idClicked, this,
@@ -601,8 +602,14 @@ void FormularioPacienteWidget::resizeEvent(QResizeEvent* event) {
 }
 
 void FormularioPacienteWidget::ajustarEtiquetasChips() {
-    const bool esMovil = width() < 768;
-    const int anchoTexto = qMax(140, width() - (esMovil ? 116 : 84));
+    const bool esMovil = UiResponsive::esModoMovil(this);
+    int anchoBase = width();
+    if (auto* scroll = findChild<QScrollArea*>("scrollFormulario")) {
+        if (scroll->viewport() != nullptr && scroll->viewport()->width() > 0) {
+            anchoBase = scroll->viewport()->width();
+        }
+    }
+    const int anchoTexto = qMax(140, anchoBase - (esMovil ? 116 : 84));
     for (auto* boton : findChildren<QPushButton*>()) {
         const QVariant original = boton->property("textoOriginal");
         if (!original.isValid()) {
@@ -623,6 +630,9 @@ QPushButton* FormularioPacienteWidget::crearChip(const QString& texto, QWidget* 
     boton->setCheckable(true);
     boton->setCursor(Qt::PointingHandCursor);
     boton->setMinimumWidth(0);
+    boton->setSizePolicy(UiResponsive::esModoMovil(this) ? QSizePolicy::Expanding
+                                                         : QSizePolicy::Preferred,
+                         QSizePolicy::Fixed);
     boton->setAutoFillBackground(true);
     boton->setStyleSheet(kEstiloBotonBlancoFormulario);
     if (grupo != nullptr) {
@@ -790,6 +800,12 @@ void FormularioPacienteWidget::onCategoriaCambiada(int id) {
     }
 
     ajustarEtiquetasChips();
+    if (layoutSintomas != nullptr) {
+        layoutSintomas->activate();
+    }
+    if (widgetSintomas != nullptr) {
+        widgetSintomas->updateGeometry();
+    }
 }
 
 void FormularioPacienteWidget::detectarUbicacion() {
@@ -958,10 +974,9 @@ void FormularioPacienteWidget::enviarFormulario() {
     const QString nombre = txtNombre->text().trimmed();
     const QString apellido = txtApellido->text().trimmed();
     const int edad = spinEdad->value();
-    if (nombre.isEmpty() || apellido.isEmpty() || edad <= 0 ||
-        grupoAfectado->checkedId() <= 0 || grupoSexo->checkedId() <= 0) {
+    if (grupoAfectado->checkedId() <= 0 || grupoSexo->checkedId() <= 0) {
         QMessageBox::warning(this, "Datos incompletos",
-                             "Complete quién tuvo la emergencia, nombre, apellido, edad y sexo.");
+                             "Seleccione quién tuvo la emergencia y el sexo del paciente.");
         return;
     }
 
@@ -1141,7 +1156,9 @@ void FormularioPacienteWidget::enviarFormulario() {
     modal->setMinimumWidth(0);
     modal->setMaximumWidth(qMin(560, ventanaBase->width() - (esMovil ? 24 : 40)));
     modal->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Maximum);
-    modal->setMaximumHeight(qMax(280, ventanaBase->height() - (esMovil ? 24 : 40)));
+    const int altoDisponible = qMax(280, ventanaBase->height() - (esMovil ? 24 : 40));
+    modal->setMaximumHeight(altoDisponible);
+    modal->setMinimumHeight(esMovil ? altoDisponible : qMin(560, altoDisponible));
     modal->setStyleSheet(
         "#modalTriaje { background-color: #F2FCF9; border-radius: 14px; border: 1.5px solid #CBECE6; }"
         "#modalTriaje QGroupBox {"
@@ -1162,12 +1179,6 @@ void FormularioPacienteWidget::enviarFormulario() {
         "    background-color: #F2FCF9;"
         "}"
     );
-
-    auto* sombraModal = new QGraphicsDropShadowEffect(modal);
-    sombraModal->setBlurRadius(32);
-    sombraModal->setOffset(0, 10);
-    sombraModal->setColor(QColor(15, 23, 42, 95));
-    modal->setGraphicsEffect(sombraModal);
 
     auto* layoutModal = new QVBoxLayout(modal);
     layoutModal->setContentsMargins(0, 0, 0, 0);
@@ -1210,10 +1221,12 @@ void FormularioPacienteWidget::enviarFormulario() {
 
     // Cuerpo del modal
     auto* cuerpo = new QWidget(modal);
+    cuerpo->setMinimumWidth(0);
     cuerpo->setStyleSheet("background: transparent;");
     auto* layoutCuerpo = new QVBoxLayout(cuerpo);
-    layoutCuerpo->setContentsMargins(22, 16, 22, 22);
-    layoutCuerpo->setSpacing(14);
+    layoutCuerpo->setContentsMargins(esMovil ? 14 : 22, esMovil ? 12 : 16,
+                                     esMovil ? 14 : 22, esMovil ? 16 : 22);
+    layoutCuerpo->setSpacing(esMovil ? 12 : 14);
 
     // Recuadro 1: Clasificación de la Emergencia
     auto* grupoClasif = new QGroupBox("Clasificación de la Emergencia", cuerpo);
@@ -1225,6 +1238,8 @@ void FormularioPacienteWidget::enviarFormulario() {
 
     auto* lblBadgeNivel = new QLabel(textoBadge, grupoClasif);
     lblBadgeNivel->setAlignment(Qt::AlignCenter);
+    lblBadgeNivel->setWordWrap(true);
+    lblBadgeNivel->setMinimumWidth(0);
     lblBadgeNivel->setStyleSheet(QString(
         "background-color: %1; color: #FFFFFF; border-radius: 21px;"
         "padding: 10px 24px; font-size: 17px; font-weight: bold;").arg(colorBadge));
@@ -1289,6 +1304,7 @@ void FormularioPacienteWidget::enviarFormulario() {
 
     auto* lblDist = new QLabel(
         QString("Distancia estimada: %1 km").arg(distancia, 0, 'f', 1), grupoCentro);
+    lblDist->setWordWrap(true);
     lblDist->setStyleSheet("color: #1E293B; font-size: 13px; background: transparent;");
 
     auto* lblCamas = new QLabel(
@@ -1296,6 +1312,7 @@ void FormularioPacienteWidget::enviarFormulario() {
             .arg(aRomano(resRuta.centro_recomendado.nivel_complejidad))
             .arg(resRuta.centro_recomendado.capacidad_disponible),
         grupoCentro);
+    lblCamas->setWordWrap(true);
     lblCamas->setStyleSheet("color: #1E293B; font-size: 13px; background: transparent;");
 
     detallesCentro->addWidget(lblDireccion);
@@ -1311,7 +1328,8 @@ void FormularioPacienteWidget::enviarFormulario() {
     layoutQr->setAlignment(Qt::AlignCenter);
 
     auto* widgetQr = new QrPacienteWidget(grupoQr);
-    widgetQr->setMaximumSize(360, 360);
+    const int ladoMaxQr = esMovil ? 240 : 360;
+    widgetQr->setMaximumSize(ladoMaxQr, ladoMaxQr);
 
     QStringList factoresQr;
     for (const std::string& id : idsFactoresActivos) {
@@ -1373,10 +1391,12 @@ void FormularioPacienteWidget::enviarFormulario() {
     auto* scrollCuerpo = new QScrollArea(modal);
     scrollCuerpo->setWidgetResizable(true);
     scrollCuerpo->setFrameShape(QFrame::NoFrame);
+    scrollCuerpo->setMinimumWidth(0);
+    scrollCuerpo->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
     scrollCuerpo->setStyleSheet("QScrollArea { background: transparent; border: none; }");
     scrollCuerpo->viewport()->setStyleSheet("background: transparent;");
-    UiResponsive::configurarScroll(scrollCuerpo, esMovil);
     scrollCuerpo->setWidget(cuerpo);
+    UiResponsive::configurarScroll(scrollCuerpo, esMovil);
     layoutModal->addWidget(scrollCuerpo, 1);
     layoutOverlay->addWidget(modal);
 

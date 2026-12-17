@@ -55,16 +55,16 @@ QSize FlowLayout::sizeHint() const {
 }
 
 QSize FlowLayout::minimumSize() const {
-    QSize tamano;
+    int altoMaximo = 0;
     for (QLayoutItem* item : elementos) {
-        tamano = tamano.expandedTo(item->minimumSize());
+        altoMaximo = std::max(altoMaximo, item->minimumSize().height());
     }
     int izquierdo = 0;
     int superior = 0;
     int derecho = 0;
     int inferior = 0;
     getContentsMargins(&izquierdo, &superior, &derecho, &inferior);
-    return tamano + QSize(izquierdo + derecho, superior + inferior);
+    return QSize(izquierdo + derecho, altoMaximo + superior + inferior);
 }
 
 int FlowLayout::disponer(const QRect& geometry, bool soloMedir) const {

@@ -45,8 +45,9 @@ inline QRect areaDisponible(const QWidget* widget) {
     return pantalla != nullptr ? pantalla->availableGeometry() : QRect(0, 0, 1024, 768);
 }
 
-// Deja cualquier área desplazable lista para gestos táctiles. En móvil oculta
-// las barras laterales; el gesto (QScroller) sigue funcionando.
+// Deja cualquier área desplazable lista para gestos táctiles. En móvil se
+// ocultan ambas barras y el desplazamiento queda a cargo de QScroller; en
+// escritorio se conserva la barra vertical como respaldo.
 inline void configurarScroll(QAbstractScrollArea* area, bool movil) {
     if (area == nullptr) {
         return;

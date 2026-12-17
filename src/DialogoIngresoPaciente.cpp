@@ -78,14 +78,14 @@ DialogoIngresoPaciente::DialogoIngresoPaciente(const QString& cedula,
         QRegularExpression("^[0-9]+$"), campoCedula));
 
     campoNombre = new QLineEdit(nombre, contenido);
-    campoNombre->setPlaceholderText("Nombre");
+    campoNombre->setPlaceholderText("Nombre (opcional)");
 
     campoApellido = new QLineEdit(apellido, contenido);
-    campoApellido->setPlaceholderText("Apellido");
+    campoApellido->setPlaceholderText("Apellido (opcional)");
 
     formulario->addRow("Cédula", campoCedula);
-    formulario->addRow("Nombre", campoNombre);
-    formulario->addRow("Apellido", campoApellido);
+    formulario->addRow("Nombre (opcional)", campoNombre);
+    formulario->addRow("Apellido (opcional)", campoApellido);
     layoutContenido->addLayout(formulario);
 
     scroll->setWidget(contenido);
@@ -138,11 +138,6 @@ void DialogoIngresoPaciente::accept() {
     if (campoCedula->text().trimmed().isEmpty()) {
         QMessageBox::warning(this, "Datos incompletos", "Ingresa la cédula del paciente.");
         campoCedula->setFocus();
-        return;
-    }
-    if (campoNombre->text().trimmed().isEmpty()) {
-        QMessageBox::warning(this, "Datos incompletos", "Ingresa el nombre del paciente.");
-        campoNombre->setFocus();
         return;
     }
     QDialog::accept();

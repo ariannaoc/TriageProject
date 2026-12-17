@@ -33,7 +33,9 @@ public:
     /// - `seleccionPorCategoria`: id de categoría -> ids de síntomas elegidos.
     ///   Una categoría con vector vacío equivale a responder "No" al filtro.
     /// - `edadPaciente` / `sexoPaciente` ('F' o 'M'): para reglas de edad y
-    ///   para la restricción de RF_PREGNANCY.
+    ///   para la restricción de RF_PREGNANCY. Una edad <= 0 significa
+    ///   desconocida: se omiten las reglas automáticas de edad y la restricción
+    ///   de edad de RF_PREGNANCY.
     /// - `idsFactoresActivos`: ids de factores clínicos marcados por el
     ///   paciente (p. ej. "RF_CARDIO"). Las reglas de edad se aplican solas.
     ///

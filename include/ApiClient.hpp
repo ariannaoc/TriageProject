@@ -36,6 +36,7 @@ signals:
     void admittedLoaded(int centerId, const QVector<PacienteIngresado>& pacientes);
     void trendsLoaded(int centerId, const QVector<DatoTendencia>& tendencias);
     void operationOk(const QString& message);
+    void duplicatePatient(const QString& message);
     void failed(const QString& operation, const QString& message);
 
 private slots:

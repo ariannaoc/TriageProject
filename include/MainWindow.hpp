@@ -118,6 +118,8 @@ private:
     void actualizarPosicionAlertaPaciente();
     void setDashboardLoading(bool cargando);
     void actualizarCapacidad(int capacidad);
+    void aplicarModoResponsivoTabla(bool movil);
+    void ajustarLayoutAccionesTabla(bool movil);
     void reconstruirTablaPacientes();
     void aplicarFiltroTabla();
     void actualizarKpis();
@@ -136,6 +138,7 @@ private slots:
     void onPendientesCargados(int centerId, const QVector<PacienteTemp>& pacientes);
     void onAdmitidosCargados(int centerId, const QVector<PacienteIngresado>& pacientes);
     void onOperationOk(const QString& message);
+    void onDuplicatePatient(const QString& message);
     void onRequestFailed(const QString& operation, const QString& message);
     void enviarPaciente(const QJsonObject& datos);
 

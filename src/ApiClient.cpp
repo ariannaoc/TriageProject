@@ -135,6 +135,19 @@ void ApiClient::onFinished(QNetworkReply* reply) {
     const bool jsonValido = parseError.error == QJsonParseError::NoError;
     const QJsonObject body = jsonValido ? doc.object() : QJsonObject{};
 
+    if (operation == "create" && status == 409 && jsonValido &&
+        body.value("status").toString() == QStringLiteral("duplicate")) {
+        QString mensaje = body.value("message").toString();
+        if (mensaje.isEmpty()) {
+            mensaje = body.value("error").toString(
+                "Este paciente ya se encuentra registrado en la cola de espera.");
+        }
+        emit duplicatePatient(mensaje);
+        emit requestFinished();
+        reply->deleteLater();
+        return;
+    }
+
     // Qt marca error también para respuestas HTTP 4xx/5xx; en ese caso el
     // cuerpo del servidor trae el detalle real y no debe descartarse.
     if (reply->error() != QNetworkReply::NoError || status < 200 || status >= 300) {

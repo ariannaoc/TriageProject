@@ -108,6 +108,16 @@ QString resumirSintomas(const QString& sintomas) {
     return sintomas.left(67) + "...";
 }
 
+QString nombreVisiblePaciente(const QString& nombre, const QString& apellido) {
+    const QString completo = QString("%1 %2").arg(nombre, apellido).trimmed();
+    return completo.isEmpty() ? QStringLiteral("Paciente sin nombre") : completo;
+}
+
+bool esNombreQrNoInformado(const QString& texto) {
+    const QString limpio = texto.trimmed();
+    return limpio.isEmpty() || limpio.compare("N/A", Qt::CaseInsensitive) == 0;
+}
+
 QString claveIdentidadPaciente(const PacienteTemp& paciente) {
     return QString("%1|%2|%3|%4|%5|%6|%7|%8|%9")
         .arg(paciente.id)
@@ -219,6 +229,7 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent),
         }
     });
     connect(api, &ApiClient::operationOk, this, &MainWindow::onOperationOk);
+    connect(api, &ApiClient::duplicatePatient, this, &MainWindow::onDuplicatePatient);
     connect(api, &ApiClient::failed, this, &MainWindow::onRequestFailed);
 
     connect(vistaModuloPaciente, &FormularioPacienteWidget::pacienteListo,
@@ -277,6 +288,7 @@ void MainWindow::resizeEvent(QResizeEvent* event) {
     }
     if (tablaPendientes != nullptr) {
         UiResponsive::configurarScroll(tablaPendientes, esMovil);
+        aplicarModoResponsivoTabla(esMovil);
     }
     if (auto* overlay = findChild<QWidget*>("overlayModalTriaje")) {
         overlay->setGeometry(rect());
@@ -357,11 +369,7 @@ void MainWindow::volverAtras() {
 }
 
 void MainWindow::configurarScrollTactil(QScrollArea* area) {
-    if (area == nullptr) {
-        return;
-    }
-    area->viewport()->setAttribute(Qt::WA_AcceptTouchEvents, true);
-    QScroller::grabGesture(area->viewport(), QScroller::TouchGesture);
+    UiResponsive::configurarScroll(area, UiResponsive::esModoMovil(area));
 }
 
 void MainWindow::precargarCentrosMerida() {
@@ -579,6 +587,7 @@ void MainWindow::configurarVistaDashboardPlaceholder() {
     connect(grupoFiltro, &QButtonGroup::idClicked, this,
             [this](int) { aplicarFiltroTabla(); });
 
+    aplicarModoResponsivoTabla(UiResponsive::esModoMovil(this));
     pilaVistas->addWidget(scrollDashboard);
 }
 
@@ -703,6 +712,17 @@ void MainWindow::onOperationOk(const QString& message) {
     vistaModuloPaciente->setEnviando(false);
     QMessageBox::information(this, "Operación completada", message);
     api->fetchCenters();
+    if (centerIdActual > 0) {
+        refrescarPendientes();
+    } else {
+        setDashboardLoading(false);
+    }
+}
+
+void MainWindow::onDuplicatePatient(const QString& message) {
+    operacionDashboardEnCurso = false;
+    vistaModuloPaciente->setEnviando(false);
+    QMessageBox::warning(this, "Paciente duplicado", message);
     if (centerIdActual > 0) {
         refrescarPendientes();
     } else {
@@ -884,10 +904,8 @@ void MainWindow::mostrarAlertaPaciente(const PacienteTemp& paciente) {
     filaSuperior->addWidget(btnCerrar, 0, Qt::AlignTop);
     layout->addLayout(filaSuperior);
 
-    const QString nombre = QString("%1 %2")
-                               .arg(paciente.firstName, paciente.lastName)
-                               .trimmed();
-    auto* lblPaciente = new QLabel(nombre.isEmpty() ? "Paciente sin nombre" : nombre, toast);
+    auto* lblPaciente = new QLabel(
+        nombreVisiblePaciente(paciente.firstName, paciente.lastName), toast);
     lblPaciente->setObjectName("alertaToastPaciente");
     lblPaciente->setWordWrap(true);
     layout->addWidget(lblPaciente);
@@ -978,13 +996,64 @@ void MainWindow::setDashboardLoading(bool cargando) {
     }
 }
 
+void MainWindow::aplicarModoResponsivoTabla(bool movil) {
+    if (tablaPendientes == nullptr) {
+        return;
+    }
+    QHeaderView* encabezado = tablaPendientes->horizontalHeader();
+    const int columnasOcultasMovil[] = {0, 1, 3, 5, 6, 7};
+    for (int columna : columnasOcultasMovil) {
+        tablaPendientes->setColumnHidden(columna, movil);
+    }
+    tablaPendientes->setWordWrap(movil);
+    tablaPendientes->horizontalHeader()->setMinimumSectionSize(36);
+    if (movil) {
+        for (int columna : columnasOcultasMovil) {
+            encabezado->setSectionResizeMode(columna, QHeaderView::Fixed);
+        }
+        tablaPendientes->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+        encabezado->setSectionResizeMode(2, QHeaderView::Stretch);
+        encabezado->setSectionResizeMode(4, QHeaderView::Fixed);
+        encabezado->setSectionResizeMode(columnaAcciones, QHeaderView::Fixed);
+        tablaPendientes->setColumnWidth(4, 52);
+        tablaPendientes->setColumnWidth(columnaAcciones, 160);
+    } else {
+        tablaPendientes->setHorizontalScrollBarPolicy(Qt::ScrollBarAsNeeded);
+        for (int columna : {0, 3, 4, 5, 7}) {
+            encabezado->setSectionResizeMode(columna, QHeaderView::ResizeToContents);
+        }
+        for (int columna : {1, 2, 6}) {
+            encabezado->setSectionResizeMode(columna, QHeaderView::Stretch);
+        }
+        encabezado->setSectionResizeMode(columnaAcciones, QHeaderView::Fixed);
+        tablaPendientes->setColumnWidth(columnaAcciones, 196);
+    }
+    ajustarLayoutAccionesTabla(movil);
+}
+
+void MainWindow::ajustarLayoutAccionesTabla(bool movil) {
+    if (tablaPendientes == nullptr) {
+        return;
+    }
+    for (int fila = 0; fila < tablaPendientes->rowCount(); ++fila) {
+        if (auto* contenedor = tablaPendientes->cellWidget(fila, columnaAcciones)) {
+            if (auto* layoutBotones = qobject_cast<QHBoxLayout*>(contenedor->layout())) {
+                layoutBotones->setContentsMargins(movil ? 4 : 10, movil ? 4 : 8,
+                                                  movil ? 4 : 10, movil ? 4 : 8);
+                layoutBotones->setSpacing(movil ? 4 : 8);
+            }
+        }
+    }
+}
+
 void MainWindow::reconstruirTablaPacientes() {
     tablaPendientes->setRowCount(0);
     filasPacientes.clear();
+    const bool movil = width() < 768;
 
-    auto agregarFila = [this](int id, const QString& cedula, const QString& nombre, int edad,
-                              int nivel, int puntaje, const QString& sintomas,
-                              bool ingresado) {
+    auto agregarFila = [this, movil](int id, const QString& cedula, const QString& nombre, int edad,
+                                     int nivel, int puntaje, const QString& sintomas,
+                                     bool ingresado) {
         const int fila = tablaPendientes->rowCount();
         tablaPendientes->insertRow(fila);
 
@@ -992,7 +1061,7 @@ void MainWindow::reconstruirTablaPacientes() {
             QString::number(id),
             cedula.isEmpty() ? QString("Sin cédula") : cedula,
             nombre,
-            QString::number(edad),
+            edad > 0 ? QString::number(edad) : QString("N/D"),
             QString(),
             QString::number(puntaje),
             resumirSintomas(sintomas)
@@ -1021,8 +1090,9 @@ void MainWindow::reconstruirTablaPacientes() {
 
         auto* contenedor = new QWidget(tablaPendientes);
         auto* botonesFila = new QHBoxLayout(contenedor);
-        botonesFila->setContentsMargins(10, 8, 10, 8);
-        botonesFila->setSpacing(8);
+        botonesFila->setContentsMargins(movil ? 4 : 10, movil ? 4 : 8,
+                                        movil ? 4 : 10, movil ? 4 : 8);
+        botonesFila->setSpacing(movil ? 4 : 8);
         botonesFila->setAlignment(Qt::AlignCenter);
 
         auto* boton = new QPushButton(ingresado ? "Dar de alta" : "Ingresar", contenedor);
@@ -1061,17 +1131,18 @@ void MainWindow::reconstruirTablaPacientes() {
 
     for (const PacienteTemp& paciente : pendientesActuales) {
         agregarFila(paciente.id, paciente.cedula,
-                    QString("%1 %2").arg(paciente.firstName, paciente.lastName).trimmed(),
+                    nombreVisiblePaciente(paciente.firstName, paciente.lastName),
                     paciente.age, paciente.triageLevel, paciente.triageScore, paciente.symptoms,
                     false);
     }
     for (const PacienteIngresado& paciente : admitidosActuales) {
         agregarFila(paciente.patientId, paciente.cedula,
-                    QString("%1 %2").arg(paciente.firstName, paciente.lastName).trimmed(),
+                    nombreVisiblePaciente(paciente.firstName, paciente.lastName),
                     paciente.age, paciente.triageLevel, paciente.triageScore, paciente.symptoms,
                     true);
     }
 
+    ajustarLayoutAccionesTabla(movil);
     aplicarFiltroTabla();
 }
 
@@ -1230,10 +1301,13 @@ void MainWindow::ingresarFila(int fila) {
             cedula.clear();
         }
         if (auto* item = tablaPendientes->item(fila, 2)) {
-            const QStringList partes = item->text().split(' ', Qt::SkipEmptyParts);
-            if (!partes.isEmpty()) {
-                nombre = partes.first();
-                apellido = partes.mid(1).join(' ');
+            const QString texto = item->text();
+            if (texto != QStringLiteral("Paciente sin nombre")) {
+                const QStringList partes = texto.split(' ', Qt::SkipEmptyParts);
+                if (!partes.isEmpty()) {
+                    nombre = partes.first();
+                    apellido = partes.mid(1).join(' ');
+                }
             }
         }
     }
@@ -1290,12 +1364,18 @@ void MainWindow::abrirDialogoQr()
 
     QString cedula = dlg.cedula();
     int tempId = -1;
+    const QString nombreQr = dlg.nombre();
+    const QString apellidoQr = dlg.apellido();
 
     // El QR no incluye cédula; se localiza al paciente por nombre y apellido.
-    for (const auto& p : pendientesActuales) {
-        if (p.firstName == dlg.nombre() && p.lastName == dlg.apellido()) {
-            tempId = p.id;
-            break;
+    // Un paciente desconocido sin nombre no se puede identificar de forma única
+    // por este medio; debe ingresarse desde la fila del dashboard.
+    if (!esNombreQrNoInformado(nombreQr) || !esNombreQrNoInformado(apellidoQr)) {
+        for (const auto& p : pendientesActuales) {
+            if (p.firstName == nombreQr && p.lastName == apellidoQr) {
+                tempId = p.id;
+                break;
+            }
         }
     }
 
@@ -1350,7 +1430,8 @@ void MainWindow::mostrarQrPaciente(int fila)
     layoutContenido->setContentsMargins(0, 0, 0, 0);
     layoutContenido->setSpacing(10);
 
-    auto* titulo = new QLabel(QString("Paciente: %1 %2").arg(p.firstName, p.lastName), contenido);
+    auto* titulo = new QLabel(
+        QString("Paciente: %1").arg(nombreVisiblePaciente(p.firstName, p.lastName)), contenido);
     titulo->setStyleSheet("font-weight: bold; font-size: 14px;");
     titulo->setAlignment(Qt::AlignCenter);
     titulo->setWordWrap(true);

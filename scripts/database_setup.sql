@@ -30,7 +30,7 @@ CREATE TABLE patients (
     center_id INTEGER NOT NULL,
     first_name TEXT NOT NULL,
     last_name TEXT NOT NULL,
-    age INTEGER NOT NULL CHECK(age > 0),
+    age INTEGER NOT NULL CHECK(age >= 0),
     sex TEXT CHECK(sex IN ('M','F')),
     triage_level INTEGER,
     triage_score INTEGER,
