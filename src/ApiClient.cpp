@@ -80,11 +80,6 @@ void ApiClient::dischargePatient(int centerId, const QString& cedula) {
              QJsonObject{}, "discharge");
 }
 
-void ApiClient::dischargePatientById(int centerId, int patientId) {
-    postJson(QString("/api/centers/%1/discharge-id/%2").arg(centerId).arg(patientId),
-             QJsonObject{}, "discharge-id");
-}
-
 QUrl ApiClient::endpoint(const QString& path) const {
     return QUrl(baseUrl + path);
 }
@@ -220,7 +215,7 @@ void ApiClient::onFinished(QNetworkReply* reply) {
         emit operationOk("Paciente registrado en la cola del centro.");
     } else if (operation == "admit") {
         emit operationOk("Paciente admitido correctamente.");
-    } else if (operation == "discharge" || operation == "discharge-id") {
+    } else if (operation == "discharge") {
         emit operationOk("Paciente dado de alta correctamente.");
     }
 

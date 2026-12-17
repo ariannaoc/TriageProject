@@ -1,5 +1,6 @@
 #include "VistaMain.hpp"
 #include "ui_VistaMain.h"
+#include "UiResponsive.hpp"
 #include <QBoxLayout>
 #include <QGraphicsDropShadowEffect>
 #include <QPixmap>
@@ -26,13 +27,13 @@ VistaMain::VistaMain(QWidget* parent) : QWidget(parent), ui(new Ui::VistaMain) {
     // 1. Imagen de fondo semitransparente 
     auto* lblFondo = new QLabel(this);
     lblFondo->setObjectName("lblFondoMain");
-    lblFondo->setPixmap(QPixmap(":/resources/fondo.png"));
-    lblFondo->setScaledContents(true);
+    UiResponsive::configurarFondoEscalado(lblFondo, ":/resources/fondo.png");
 
     auto* opacidadFondo = new QGraphicsOpacityEffect(this);
-    opacidadFondo->setOpacity(0.25); 
+    opacidadFondo->setOpacity(0.25);
     lblFondo->setGraphicsEffect(opacidadFondo);
     lblFondo->setGeometry(rect());
+    UiResponsive::actualizarFondoEscalado(lblFondo);
     lblFondo->lower();
 
     // 2. Íconos de cabecera y tarjetas
@@ -72,6 +73,7 @@ void VistaMain::resizeEvent(QResizeEvent* event) {
     QWidget::resizeEvent(event);
     if (auto* lblFondo = findChild<QLabel*>("lblFondoMain")) {
         lblFondo->setGeometry(rect());
+        UiResponsive::actualizarFondoEscalado(lblFondo);
         lblFondo->lower();
     }
     const bool esMovil = width() < 768;

@@ -173,8 +173,9 @@ void FormularioPacienteWidget::configurarUI() {
 
     auto* lblFondo = new QLabel(this);
     lblFondo->setObjectName("lblFondoPaciente");
-    lblFondo->setPixmap(QPixmap(":/resources/fondo.png"));
-    lblFondo->setScaledContents(true);
+    UiResponsive::configurarFondoEscalado(lblFondo, ":/resources/fondo.png");
+    lblFondo->setGeometry(rect());
+    UiResponsive::actualizarFondoEscalado(lblFondo);
     lblFondo->lower();
 
     auto* layoutPrincipal = new QVBoxLayout(this);
@@ -520,82 +521,88 @@ void FormularioPacienteWidget::resizeEvent(QResizeEvent* event) {
 
     if (auto* lblFondo = findChild<QLabel*>("lblFondoPaciente")) {
         lblFondo->setGeometry(rect());
+        UiResponsive::actualizarFondoEscalado(lblFondo);
         lblFondo->lower();
     }
 
     const bool esMovil = UiResponsive::esModoMovil(this);
-    for (auto* scroll : findChildren<QScrollArea*>()) {
-        UiResponsive::configurarScroll(scroll, esMovil);
-    }
-
-    // Reorganizar grid de Datos Personales entre 2 columnas (PC) y 1 columna (móvil)
-    if (auto* gridPersonales = findChild<QGridLayout*>("gridPersonales")) {
-        auto* bloqueSexo = findChild<QWidget*>("bloqueSexo");
-        auto* bloqueEdad = findChild<QWidget*>("bloqueEdad");
-        auto* bloqueNombre = findChild<QWidget*>("bloqueNombre");
-        auto* bloqueApellido = findChild<QWidget*>("bloqueApellido");
-        if (bloqueSexo && bloqueEdad && bloqueNombre && bloqueApellido) {
-            gridPersonales->removeWidget(bloqueSexo);
-            gridPersonales->removeWidget(bloqueEdad);
-            gridPersonales->removeWidget(bloqueNombre);
-            gridPersonales->removeWidget(bloqueApellido);
-
-            if (esMovil) {
-                gridPersonales->addWidget(bloqueSexo, 0, 0);
-                gridPersonales->addWidget(bloqueEdad, 1, 0);
-                gridPersonales->addWidget(bloqueNombre, 2, 0);
-                gridPersonales->addWidget(bloqueApellido, 3, 0);
-                gridPersonales->setColumnStretch(0, 1);
-                gridPersonales->setColumnStretch(1, 0);
-            } else {
-                gridPersonales->addWidget(bloqueSexo, 0, 0);
-                gridPersonales->addWidget(bloqueEdad, 0, 1);
-                gridPersonales->addWidget(bloqueNombre, 1, 0);
-                gridPersonales->addWidget(bloqueApellido, 1, 1);
-                gridPersonales->setColumnStretch(0, 1);
-                gridPersonales->setColumnStretch(1, 1);
-            }
+    const bool cambioModo = !disenoMovilInicializado || esMovil != disenoMovilActual;
+    if (cambioModo) {
+        for (auto* scroll : findChildren<QScrollArea*>()) {
+            UiResponsive::configurarScroll(scroll, esMovil);
         }
-    }
 
-    // Responsividad en barra de ubicación (3 columnas en PC, apilado justificado en móvil)
-    if (auto* filaUbic = findChild<QBoxLayout*>("filaUbicacion3Col")) {
-        filaUbic->setDirection(esMovil ? QBoxLayout::TopToBottom : QBoxLayout::LeftToRight);
-        for (int i = 0; i < filaUbic->count(); ++i) {
-            if (QWidget* w = filaUbic->itemAt(i)->widget()) {
-                if (!qobject_cast<QLineEdit*>(w)) {
-                    w->setSizePolicy(esMovil ? QSizePolicy::Expanding : QSizePolicy::Preferred,
-                                     QSizePolicy::Fixed);
+        // Reorganizar grid de Datos Personales entre 2 columnas (PC) y 1 columna (móvil)
+        if (auto* gridPersonales = findChild<QGridLayout*>("gridPersonales")) {
+            auto* bloqueSexo = findChild<QWidget*>("bloqueSexo");
+            auto* bloqueEdad = findChild<QWidget*>("bloqueEdad");
+            auto* bloqueNombre = findChild<QWidget*>("bloqueNombre");
+            auto* bloqueApellido = findChild<QWidget*>("bloqueApellido");
+            if (bloqueSexo && bloqueEdad && bloqueNombre && bloqueApellido) {
+                gridPersonales->removeWidget(bloqueSexo);
+                gridPersonales->removeWidget(bloqueEdad);
+                gridPersonales->removeWidget(bloqueNombre);
+                gridPersonales->removeWidget(bloqueApellido);
+
+                if (esMovil) {
+                    gridPersonales->addWidget(bloqueSexo, 0, 0);
+                    gridPersonales->addWidget(bloqueEdad, 1, 0);
+                    gridPersonales->addWidget(bloqueNombre, 2, 0);
+                    gridPersonales->addWidget(bloqueApellido, 3, 0);
+                    gridPersonales->setColumnStretch(0, 1);
+                    gridPersonales->setColumnStretch(1, 0);
+                } else {
+                    gridPersonales->addWidget(bloqueSexo, 0, 0);
+                    gridPersonales->addWidget(bloqueEdad, 0, 1);
+                    gridPersonales->addWidget(bloqueNombre, 1, 0);
+                    gridPersonales->addWidget(bloqueApellido, 1, 1);
+                    gridPersonales->setColumnStretch(0, 1);
+                    gridPersonales->setColumnStretch(1, 1);
                 }
             }
         }
-    }
 
-    // Justificar y centrar chips en pantallas pequeñas para evitar huecos disparejos
-    for (auto* chip : findChildren<QPushButton*>()) {
-        if (chip->property("selector").toBool()) {
-            chip->setSizePolicy(esMovil ? QSizePolicy::Expanding : QSizePolicy::Preferred,
-                                QSizePolicy::Fixed);
+        // Responsividad en barra de ubicación (3 columnas en PC, apilado justificado en móvil)
+        if (auto* filaUbic = findChild<QBoxLayout*>("filaUbicacion3Col")) {
+            filaUbic->setDirection(esMovil ? QBoxLayout::TopToBottom : QBoxLayout::LeftToRight);
+            for (int i = 0; i < filaUbic->count(); ++i) {
+                if (QWidget* w = filaUbic->itemAt(i)->widget()) {
+                    if (!qobject_cast<QLineEdit*>(w)) {
+                        w->setSizePolicy(esMovil ? QSizePolicy::Expanding : QSizePolicy::Preferred,
+                                         QSizePolicy::Fixed);
+                    }
+                }
+            }
         }
-    }
 
-    if (layoutContenido != nullptr) {
-        layoutContenido->setContentsMargins(esMovil ? 14 : 24, 16, esMovil ? 14 : 24, 16);
-        layoutContenido->setSpacing(esMovil ? 12 : 14);
-    }
-    const QBoxLayout::Direction direccion =
-        esMovil ? QBoxLayout::TopToBottom : QBoxLayout::LeftToRight;
-    if (layoutBotones != nullptr) {
-        layoutBotones->setDirection(direccion);
-    }
-    if (btnCambiarCategoria != nullptr) {
-        btnCambiarCategoria->setSizePolicy(esMovil ? QSizePolicy::Expanding : QSizePolicy::Maximum,
-                                            QSizePolicy::Fixed);
-    }
-    if (auto* barra = findChild<QWidget*>("barraCategoriaSeleccionada")) {
-        if (auto* lay = qobject_cast<QBoxLayout*>(barra->layout())) {
-            lay->setDirection(direccion);
+        // Justificar y centrar chips en pantallas pequeñas para evitar huecos disparejos
+        for (auto* chip : findChildren<QPushButton*>()) {
+            if (chip->property("selector").toBool()) {
+                chip->setSizePolicy(esMovil ? QSizePolicy::Expanding : QSizePolicy::Preferred,
+                                    QSizePolicy::Fixed);
+            }
         }
+
+        if (layoutContenido != nullptr) {
+            layoutContenido->setContentsMargins(esMovil ? 14 : 24, 16, esMovil ? 14 : 24, 16);
+            layoutContenido->setSpacing(esMovil ? 12 : 14);
+        }
+        const QBoxLayout::Direction direccion =
+            esMovil ? QBoxLayout::TopToBottom : QBoxLayout::LeftToRight;
+        if (layoutBotones != nullptr) {
+            layoutBotones->setDirection(direccion);
+        }
+        if (btnCambiarCategoria != nullptr) {
+            btnCambiarCategoria->setSizePolicy(esMovil ? QSizePolicy::Expanding : QSizePolicy::Maximum,
+                                                QSizePolicy::Fixed);
+        }
+        if (auto* barra = findChild<QWidget*>("barraCategoriaSeleccionada")) {
+            if (auto* lay = qobject_cast<QBoxLayout*>(barra->layout())) {
+                lay->setDirection(direccion);
+            }
+        }
+        disenoMovilInicializado = true;
+        disenoMovilActual = esMovil;
     }
 
     ajustarEtiquetasChips();
@@ -610,6 +617,10 @@ void FormularioPacienteWidget::ajustarEtiquetasChips() {
         }
     }
     const int anchoTexto = qMax(140, anchoBase - (esMovil ? 116 : 84));
+    if (anchoTexto == anchoChipsAplicado) {
+        return;
+    }
+    anchoChipsAplicado = anchoTexto;
     for (auto* boton : findChildren<QPushButton*>()) {
         const QVariant original = boton->property("textoOriginal");
         if (!original.isValid()) {
@@ -761,6 +772,7 @@ void FormularioPacienteWidget::reconstruirSintomas() {
         delete item;
     }
     checkSintomas.clear();
+    anchoChipsAplicado = -1;
 }
 
 void FormularioPacienteWidget::onCategoriaCambiada(int id) {
@@ -1433,8 +1445,7 @@ void FormularioPacienteWidget::aplicarEstilos() {
     if (lblFondo == nullptr) {
         lblFondo = new QLabel(this);
         lblFondo->setObjectName("lblFondoPaciente");
-        lblFondo->setPixmap(QPixmap(":/resources/fondo.png"));
-        lblFondo->setScaledContents(true);
+        UiResponsive::configurarFondoEscalado(lblFondo, ":/resources/fondo.png");
     }
     auto* opacidadFondo = lblFondo->graphicsEffect();
     if (opacidadFondo == nullptr) {
@@ -1443,6 +1454,7 @@ void FormularioPacienteWidget::aplicarEstilos() {
         lblFondo->setGraphicsEffect(efecto);
     }
     lblFondo->setGeometry(rect());
+    UiResponsive::actualizarFondoEscalado(lblFondo);
     lblFondo->lower();
 
     setStyleSheet(

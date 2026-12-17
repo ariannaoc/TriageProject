@@ -3,9 +3,12 @@
 #include <QAbstractScrollArea>
 #include <QDialog>
 #include <QGuiApplication>
+#include <QLabel>
+#include <QPixmap>
 #include <QRect>
 #include <QScreen>
 #include <QScroller>
+#include <QScrollerProperties>
 #include <QSize>
 #include <QWidget>
 
@@ -20,6 +23,11 @@ inline int anchoPantalla(const QWidget* widget) {
 }
 
 inline bool esModoMovil(const QWidget* widget, int umbral = 768) {
+#ifdef Q_OS_ANDROID
+    Q_UNUSED(widget);
+    Q_UNUSED(umbral);
+    return true;
+#endif
     if (widget == nullptr) {
         return anchoPantalla(nullptr) < umbral;
     }
@@ -53,14 +61,56 @@ inline void configurarScroll(QAbstractScrollArea* area, bool movil) {
         return;
     }
     area->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
-    area->setVerticalScrollBarPolicy(movil ? Qt::ScrollBarAlwaysOff
-                                           : Qt::ScrollBarAsNeeded);
+    const Qt::ScrollBarPolicy vertical =
+        movil ? Qt::ScrollBarAlwaysOff : Qt::ScrollBarAsNeeded;
+    if (area->verticalScrollBarPolicy() != vertical) {
+        area->setVerticalScrollBarPolicy(vertical);
+    }
     if (QWidget* viewport = area->viewport()) {
-        viewport->setAttribute(Qt::WA_AcceptTouchEvents, true);
-        if (QScroller::scroller(viewport) == nullptr) {
+        if (!viewport->testAttribute(Qt::WA_AcceptTouchEvents)) {
+            viewport->setAttribute(Qt::WA_AcceptTouchEvents, true);
+        }
+        QScroller* scroller = QScroller::scroller(viewport);
+        if (scroller == nullptr) {
             QScroller::grabGesture(viewport, QScroller::TouchGesture);
+            scroller = QScroller::scroller(viewport);
+        }
+        if (scroller != nullptr &&
+            !viewport->property("triageScrollerConfigurado").toBool()) {
+            QScrollerProperties propiedades = scroller->scrollerProperties();
+            propiedades.setScrollMetric(QScrollerProperties::VerticalOvershootPolicy,
+                                        QScrollerProperties::OvershootAlwaysOff);
+            propiedades.setScrollMetric(QScrollerProperties::HorizontalOvershootPolicy,
+                                        QScrollerProperties::OvershootAlwaysOff);
+            scroller->setScrollerProperties(propiedades);
+            viewport->setProperty("triageScrollerConfigurado", true);
         }
     }
+}
+
+inline void configurarFondoEscalado(QLabel* label, const QString& ruta) {
+    if (label == nullptr) {
+        return;
+    }
+    label->setScaledContents(false);
+    label->setProperty("fondoRuta", ruta);
+    label->setProperty("fondoOriginal", QPixmap(ruta));
+    label->setProperty("fondoEscaladoTamano", QSize());
+}
+
+inline void actualizarFondoEscalado(QLabel* label) {
+    if (label == nullptr) {
+        return;
+    }
+    const QPixmap original = label->property("fondoOriginal").value<QPixmap>();
+    const QSize tamano = label->size();
+    if (original.isNull() || tamano.isEmpty() ||
+        label->property("fondoEscaladoTamano").toSize() == tamano) {
+        return;
+    }
+    label->setPixmap(original.scaled(tamano, Qt::IgnoreAspectRatio,
+                                     Qt::SmoothTransformation));
+    label->setProperty("fondoEscaladoTamano", tamano);
 }
 
 // Ajusta un diálogo al espacio real (pantalla + ventana padre) sin permitir que

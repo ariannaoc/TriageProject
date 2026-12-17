@@ -135,4 +135,7 @@ private:
     double lngPaciente = -71.1561;
     bool enviando = false;
     QString ultimoEstado;
+    bool disenoMovilInicializado = false;
+    bool disenoMovilActual = false;
+    int anchoChipsAplicado = -1;
 };
