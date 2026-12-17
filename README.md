@@ -12,14 +12,12 @@
     &middot;
     <a href="./docs/manual_usuario.pdf"><strong>Manual de usuario</strong></a>
     &middot;
-    <a href="CORRER_SERVIDOR.md"><strong>Guía del servidor</strong></a>
-    &middot;
-    <a href="COMPILAR_APK.md"><strong>Guía de compilación APK</strong></a>
+    <a href="instrucciones_compilacion.md"><strong>Guía de compilación APK</strong></a>
   </p>
 
   <p><em>Proyecto académico desarrollado para la asignatura Programación 3</em></p>
 </div>
----
+
 ## Autores
 
 * Olivares Arianna
