@@ -6,6 +6,7 @@
 #include <QCamera>
 #include <QMediaCaptureSession>
 #include <QImageCapture>
+#include <QImage>
 #include <QTimer>
 #include "QrScannerWidget.hpp"
 
@@ -35,6 +36,8 @@ private:
     QPushButton* btnEscanearFoto;
     QPushButton* btnAceptar;
     QLabel* videoLabel;
+    QWidget* contenedorVideo = nullptr;
+    QImage ultimaVistaPrevia;
     QrScannerWidget* scanner;
     
     QCamera* camera;
@@ -44,5 +47,6 @@ private:
     bool qrLeido;
 
     void configurarCamara();
+    void mostrarVistaPrevia(const QImage& imagen);
     void procesarDatosQr(const QString& data);
 };

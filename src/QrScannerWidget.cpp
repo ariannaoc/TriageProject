@@ -23,7 +23,13 @@ QString QrScannerWidget::scanImage(const QImage& image) {
         return QString();
     }
 
-    const QImage gray = image.convertToFormat(QImage::Format_Grayscale8);
+    QImage preparada = image;
+    constexpr int kAnchoMaximoEscaneo = 640;
+    if (preparada.width() > kAnchoMaximoEscaneo) {
+        preparada = preparada.scaledToWidth(kAnchoMaximoEscaneo,
+                                            Qt::SmoothTransformation);
+    }
+    const QImage gray = preparada.convertToFormat(QImage::Format_Grayscale8);
     if (gray.isNull() || gray.width() == 0 || gray.height() == 0 || gray.bits() == nullptr) {
         emit scanFailed("La imagen no se pudo convertir para el escaneo.");
         return QString();

@@ -4,11 +4,11 @@
 #include <QStackedWidget>
 #include <QLabel>
 #include <QPointer>
-#include <QQueue>
 #include <QSet>
 #include <QVector>
 #include <QJsonObject>
 #include "ModelosCentro.hpp"
+#include <heap.hpp>
 #include "ModelosApi.hpp"
 #include "LoginWidget.hpp"
 #include "FormularioPacienteWidget.hpp"
@@ -26,6 +26,18 @@ class QTimer;
 class QVBoxLayout;
 class BarraOcupacionWidget;
 
+struct ComparadorPacientePendiente {
+    bool operator()(const PacienteTemp& a, const PacienteTemp& b) const {
+        if (a.triageLevel != b.triageLevel) {
+            return a.triageLevel < b.triageLevel;
+        }
+        if (a.triageScore != b.triageScore) {
+            return a.triageScore > b.triageScore;
+        }
+        return a.id < b.id;
+    }
+};
+
 class MainWindow : public QMainWindow {
     Q_OBJECT
 
@@ -36,6 +48,9 @@ class MainWindow : public QMainWindow {
 
 protected:
     void resizeEvent(QResizeEvent* event) override;
+    void showEvent(QShowEvent* event) override;
+    void hideEvent(QHideEvent* event) override;
+    void changeEvent(QEvent* event) override;
     bool eventFilter(QObject* watched, QEvent* event) override;
 
 private:
@@ -84,6 +99,8 @@ private:
     int capacidadDisponibleActual = 0;
     bool pendientesRecibidos = false;
     bool admitidosRecibidos = false;
+    bool modoMovilInicializado = false;
+    bool ultimoModoMovil = false;
 
     // Alertas en tiempo real de pacientes asignados al centro
     QTimer* temporizadorPendientes = nullptr;
@@ -91,7 +108,7 @@ private:
     bool primeraCargaPendientes = true;
     bool consultaPendientesEnCurso = false;
     QSet<QString> clavesPendientesConocidas;
-    QQueue<PacienteTemp> colaAlertasPaciente;
+    Designar::DynHeap<PacienteTemp, ComparadorPacientePendiente> colaAlertasPaciente;
     QPointer<QWidget> alertaPacienteActual;
 
     // Árbol AVL de DeSiGNAR con las credenciales de los centros de salud de Mérida

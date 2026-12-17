@@ -287,6 +287,20 @@ QScrollArea {
     border: none;
 }
 
+QScrollArea#scrollMain,
+QScrollArea#scrollMain > QWidget#qt_scrollarea_viewport,
+QScrollArea#scrollDashboard,
+QScrollArea#scrollDashboard > QWidget#qt_scrollarea_viewport {
+    background: #F8FAFC;
+    border: none;
+}
+
+QScrollArea#scrollLogin,
+QScrollArea#scrollLogin > QWidget#qt_scrollarea_viewport {
+    background: #F8FCFC;
+    border: none;
+}
+
 QHeaderView::section {
     background: #F8FAFC;
     color: #475569;

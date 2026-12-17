@@ -13,6 +13,8 @@
 #include <QResizeEvent>
 #include <QScrollArea>
 #include <QVBoxLayout>
+#include <QPixmap>
+#include <QSizePolicy>
 
 #include <QMediaDevices>
 
@@ -38,13 +40,21 @@ DialogoIngresoQr::DialogoIngresoQr(QWidget* parent)
     layout->setContentsMargins(0, 0, 0, 0);
     layout->setSpacing(10);
 
-    // 1. Cámara (Label para mostrar las capturas)
-    videoLabel = new QLabel("Iniciando cámara...", contenido);
+    // 1. Cámara (contenedor acotado + visor con tamaño ignorado)
+    contenedorVideo = new QFrame(contenido);
+    contenedorVideo->setObjectName("contenedorVideoQr");
+    contenedorVideo->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+    contenedorVideo->setFixedHeight(UiResponsive::esModoMovil(this) ? 200 : 260);
+    auto* layoutVideo = new QVBoxLayout(contenedorVideo);
+    layoutVideo->setContentsMargins(0, 0, 0, 0);
+
+    videoLabel = new QLabel("Iniciando cámara...", contenedorVideo);
     videoLabel->setAlignment(Qt::AlignCenter);
-    videoLabel->setMinimumHeight(180);
-    videoLabel->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
+    videoLabel->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Ignored);
+    videoLabel->setScaledContents(false);
     videoLabel->setStyleSheet("background-color: #1E293B; color: white; border-radius: 10px; border: 2px solid #18B5A7;");
-    layout->addWidget(videoLabel);
+    layoutVideo->addWidget(videoLabel);
+    layout->addWidget(contenedorVideo);
 
     // 2. Botón Foto (Fallback)
     btnEscanearFoto = new QPushButton("Cargar desde foto", contenido);
@@ -129,9 +139,7 @@ void DialogoIngresoQr::configurarCamara() {
         Q_UNUSED(id)
         if (qrLeido) return;
 
-        // Mostrar la foto en el label
-        videoLabel->setPixmap(QPixmap::fromImage(preview).scaled(
-            videoLabel->size(), Qt::KeepAspectRatio, Qt::SmoothTransformation));
+        mostrarVistaPrevia(preview);
 
         const QString datos = scanner->scanImage(preview);
         if (!datos.isEmpty()) {
@@ -149,6 +157,22 @@ void DialogoIngresoQr::configurarCamara() {
 
     camera->start();
     captureTimer->start(500);
+}
+
+void DialogoIngresoQr::mostrarVistaPrevia(const QImage& imagen) {
+    ultimaVistaPrevia = imagen;
+    if (videoLabel == nullptr || imagen.isNull()) {
+        return;
+    }
+    QSize destino = videoLabel->contentsRect().size();
+    if (destino.isEmpty()) {
+        destino = videoLabel->size();
+    }
+    if (destino.isEmpty()) {
+        return;
+    }
+    videoLabel->setPixmap(QPixmap::fromImage(imagen).scaled(
+        destino, Qt::KeepAspectRatio, Qt::SmoothTransformation));
 }
 
 void DialogoIngresoQr::procesarDatosQr(const QString& data) {
@@ -235,8 +259,11 @@ void DialogoIngresoQr::resizeEvent(QResizeEvent* event) {
         form->setRowWrapPolicy(movil ? QFormLayout::WrapAllRows
                                      : QFormLayout::DontWrapRows);
     }
-    if (videoLabel != nullptr) {
-        videoLabel->setMinimumHeight(movil ? 160 : 220);
+    if (auto* contenedor = findChild<QWidget*>("contenedorVideoQr")) {
+        contenedor->setFixedHeight(movil ? 200 : 260);
+    }
+    if (!ultimaVistaPrevia.isNull()) {
+        mostrarVistaPrevia(ultimaVistaPrevia);
     }
 }
 

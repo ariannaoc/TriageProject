@@ -24,7 +24,6 @@ public:
     void admitPatient(int centerId, int tempId, const QString& cedula,
                       const QString& firstName, const QString& lastName);
     void dischargePatient(int centerId, const QString& cedula);
-    void dischargePatientById(int centerId, int patientId);
 
 signals:
     void requestStarted(const QString& operation);

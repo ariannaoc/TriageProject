@@ -1,5 +1,6 @@
 #include "LoginWidget.hpp"
 #include "ApiClient.hpp"
+#include "UiResponsive.hpp"
 #include <QAction>
 #include <QComboBox>
 #include <QFormLayout>
@@ -40,13 +41,13 @@ void LoginWidget::configurarUI() {
      
     auto* lblFondo = new QLabel(this);
    lblFondo->setObjectName("lblFondoLogin");
-   lblFondo->setPixmap(QPixmap(":/resources/fondo.png")); 
-   lblFondo->setScaledContents(true);
+   UiResponsive::configurarFondoEscalado(lblFondo, ":/resources/fondo.png");
 
    auto* opacidadFondo = new QGraphicsOpacityEffect(this);
   opacidadFondo->setOpacity(0.25);
   lblFondo->setGraphicsEffect(opacidadFondo);
   lblFondo->setGeometry(rect());
+  UiResponsive::actualizarFondoEscalado(lblFondo);
   lblFondo->lower();
 
     auto* layoutPrincipal = new QVBoxLayout(this);
@@ -259,9 +260,8 @@ void LoginWidget::resizeEvent(QResizeEvent* event) {
     QWidget::resizeEvent(event);
     if (auto* lblFondo = findChild<QLabel*>("lblFondoLogin")) {
         lblFondo->setGeometry(rect());
+        UiResponsive::actualizarFondoEscalado(lblFondo);
         lblFondo->lower();
-  
-  
     }
     const bool esMovil = width() < 768;
 
