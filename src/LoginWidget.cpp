@@ -1,5 +1,6 @@
 #include "LoginWidget.hpp"
 #include "ApiClient.hpp"
+#include <QAction>
 #include <QComboBox>
 #include <QFormLayout>
 #include <QHBoxLayout>
@@ -88,6 +89,31 @@ void LoginWidget::configurarUI() {
     formLogin->addRow("Usuario del Centro:", inputLoginUser);
     formLogin->addRow("Contraseña:", inputLoginPass);
 
+    auto configurarBotonOjo = [](QLineEdit* campo) {
+        QIcon mostrar(":/resources/eye.png");
+        QIcon ocultar(":/resources/disble_eye.png");
+        if (mostrar.isNull()) {
+            mostrar = ocultar;
+        }
+        if (ocultar.isNull()) {
+            ocultar = mostrar;
+        }
+
+        QAction* accion = campo->addAction(mostrar, QLineEdit::TrailingPosition);
+        accion->setToolTip("Mostrar contraseña");
+        QObject::connect(accion, &QAction::triggered, campo,
+                         [campo, accion, mostrar, ocultar]() {
+                             const bool estabaOculto =
+                                 campo->echoMode() == QLineEdit::Password;
+                             campo->setEchoMode(estabaOculto ? QLineEdit::Normal
+                                                             : QLineEdit::Password);
+                             accion->setIcon(estabaOculto ? ocultar : mostrar);
+                             accion->setToolTip(estabaOculto ? "Ocultar contraseña"
+                                                             : "Mostrar contraseña");
+                         });
+    };
+    configurarBotonOjo(inputLoginPass);
+
     btnEntrar = new QPushButton("Iniciar Sesión", this);
     btnEntrar->setMinimumHeight(42);
     btnEntrar->setCursor(Qt::PointingHandCursor);
@@ -142,6 +168,7 @@ void LoginWidget::configurarUI() {
     inputRegPass = new QLineEdit(this);
     inputRegPass->setEchoMode(QLineEdit::Password);
     inputRegPass->setPlaceholderText("Contraseña de acceso");
+    configurarBotonOjo(inputRegPass);
 
     formReg->addRow("Nombre del Centro:", inputRegNombreCentro);
     formReg->addRow("Clasificación MPPS:", comboRegTipoCentro);

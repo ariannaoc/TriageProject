@@ -64,14 +64,7 @@ QGroupBox::title {
     border-radius: 4px;
 }
 
-QGroupBox#asignacionGroup {
-    background: #F0FDFA;
-    border: 1px solid #99F6E4;
-}
 
-QGroupBox#asignacionGroup::title {
-    color: #0F766E;
-}
 
 QFrame#tarjeta {
     background: #FFFFFF;
@@ -148,6 +141,12 @@ QPushButton[primario="true"]:disabled {
     color: #FFFFFF;
 }
 
+QPushButton#btnIngresar,
+QPushButton#btnDarAlta {
+    min-height: 28px;
+    padding: 8px 14px;
+}
+
 QPushButton[selector="true"] {
     background: #FFFFFF;
     color: #0F172A;
@@ -175,6 +174,79 @@ QPushButton[selector="true"]:disabled {
     background: #F1F5F9;
     color: #94A3B8;
     border-color: #E2E8F0;
+}
+
+/* FormularioPacienteWidget: aislar de reglas globales y asegurar fondos blancos */
+#FormularioPacienteWidget QLineEdit,
+#FormularioPacienteWidget QSpinBox {
+    background-color: #FFFFFF;
+    color: #0F172A;
+    border: 1.5px solid #CBD5E1;
+    border-radius: 10px;
+    padding: 8px 10px;
+    min-height: 44px;
+}
+
+#FormularioPacienteWidget QLineEdit:focus,
+#FormularioPacienteWidget QSpinBox:focus {
+    border: 2px solid #0D9488;
+    padding: 7px 9px;
+}
+
+#FormularioPacienteWidget QPushButton {
+    background-color: #FFFFFF;
+    color: #1E293B;
+    border: 1.5px solid #CBD5E1;
+    border-radius: 10px;
+    padding: 8px 14px;
+    min-height: 44px;
+    font-weight: 600;
+}
+
+#FormularioPacienteWidget QPushButton:hover {
+    background-color: #F0FDFA;
+    border-color: #0D9488;
+    color: #0F766E;
+}
+
+#FormularioPacienteWidget QPushButton:checked,
+#FormularioPacienteWidget QPushButton[selector="true"]:checked {
+    background-color: #CCFBF1;
+    border: 2px solid #0D9488;
+    color: #0F766E;
+    font-weight: 700;
+}
+
+#FormularioPacienteWidget QPushButton:disabled {
+    background-color: #F1F5F9;
+    color: #94A3B8;
+    border-color: #E2E8F0;
+}
+
+#FormularioPacienteWidget QPushButton[primario="true"],
+#FormularioPacienteWidget QPushButton#btnEvaluar {
+    background-color: #0D9488;
+    color: #FFFFFF;
+    border: none;
+    border-radius: 10px;
+    font-weight: 700;
+    min-height: 44px;
+}
+
+#FormularioPacienteWidget QPushButton[primario="true"]:hover,
+#FormularioPacienteWidget QPushButton#btnEvaluar:hover {
+    background-color: #0F766E;
+}
+
+#FormularioPacienteWidget QPushButton[primario="true"]:pressed,
+#FormularioPacienteWidget QPushButton#btnEvaluar:pressed {
+    background-color: #115E59;
+}
+
+#FormularioPacienteWidget QPushButton[primario="true"]:disabled,
+#FormularioPacienteWidget QPushButton#btnEvaluar:disabled {
+    background-color: #94A3B8;
+    color: #FFFFFF;
 }
 
 QPushButton#btnSalir {
@@ -265,6 +337,61 @@ QLabel#badgeNivel2 { background: #FFEDD5; color: #C2410C; }
 QLabel#badgeNivel3 { background: #FEF9C3; color: #A16207; }
 QLabel#badgeNivel4 { background: #DCFCE7; color: #15803D; }
 QLabel#badgeNivel5 { background: #DBEAFE; color: #1D4ED8; }
+
+QFrame#alertaPacienteToast {
+    border-radius: 12px;
+}
+
+QFrame#alertaPacienteToast QLabel {
+    background: transparent;
+    color: #FFFFFF;
+}
+
+QFrame#alertaPacienteToast QLabel#alertaToastIcono {
+    background-color: #FFFFFF;
+    border-radius: 22px;
+}
+
+QLabel#alertaToastTitulo {
+    font-size: 16px;
+    font-weight: 700;
+}
+
+QLabel#alertaToastSubtitulo {
+    font-size: 12px;
+}
+
+QLabel#alertaToastPaciente {
+    font-size: 15px;
+    font-weight: 700;
+}
+
+QLabel#alertaToastDetalle {
+    font-size: 12px;
+}
+
+QFrame#alertaPacienteToast QLabel#alertaToastNivel {
+    font-size: 13px;
+    font-weight: 700;
+    background-color: rgba(0, 0, 0, 45);
+    border-radius: 8px;
+    padding: 5px 10px;
+}
+
+QPushButton#alertaToastCerrar {
+    background: transparent;
+    color: #FFFFFF;
+    border: none;
+    border-radius: 14px;
+    min-height: 0;
+    padding: 0;
+    font-size: 20px;
+    font-weight: 700;
+}
+
+QPushButton#alertaToastCerrar:hover {
+    background-color: rgba(255, 255, 255, 60);
+}
 
 QLabel#tituloCentro, QLabel#tituloTarjeta {
     font-size: 20px;

@@ -15,10 +15,14 @@ constexpr int kTimeoutMs = 8000;
 constexpr const char* kApiBaseUrlPorDefecto = "http://192.168.1.129:8081";
 }
 
+#ifndef TRIAGE_API_URL_DEFAULT
+#define TRIAGE_API_URL_DEFAULT "http://127.0.0.1:8081"
+#endif
+
 ApiClient::ApiClient(QObject* parent)
     : QObject(parent),
       baseUrl(qEnvironmentVariable("TRIAGE_API_URL",
-                                   QString::fromLatin1(kApiBaseUrlPorDefecto))) {
+                                   QString::fromLatin1(TRIAGE_API_URL_DEFAULT))) {
     if (baseUrl.endsWith('/')) {
         baseUrl.chop(1);
     }
@@ -37,11 +41,11 @@ void ApiClient::fetchCenters() {
     get("/api/centers", "centers");
 }
 
-void ApiClient::fetchPendingPatients(int centerId) {
+void ApiClient::fetchPendingPatients(int centerId, bool silenciosa) {
     QNetworkRequest request(endpoint(QString("/api/centers/%1/pending").arg(centerId)));
     QNetworkReply* reply = manager.get(request);
     reply->setProperty("centerId", centerId);
-    prepareReply(reply, "pending");
+    prepareReply(reply, silenciosa ? "pending-silent" : "pending");
 }
 
 void ApiClient::fetchAdmittedPatients(int centerId) {
@@ -135,6 +139,19 @@ void ApiClient::onFinished(QNetworkReply* reply) {
     const bool jsonValido = parseError.error == QJsonParseError::NoError;
     const QJsonObject body = jsonValido ? doc.object() : QJsonObject{};
 
+    if (operation == "create" && status == 409 && jsonValido &&
+        body.value("status").toString() == QStringLiteral("duplicate")) {
+        QString mensaje = body.value("message").toString();
+        if (mensaje.isEmpty()) {
+            mensaje = body.value("error").toString(
+                "Este paciente ya se encuentra registrado en la cola de espera.");
+        }
+        emit duplicatePatient(mensaje);
+        emit requestFinished();
+        reply->deleteLater();
+        return;
+    }
+
     // Qt marca error también para respuestas HTTP 4xx/5xx; en ese caso el
     // cuerpo del servidor trae el detalle real y no debe descartarse.
     if (reply->error() != QNetworkReply::NoError || status < 200 || status >= 300) {
@@ -185,7 +202,7 @@ void ApiClient::onFinished(QNetworkReply* reply) {
             centros.append(CentroInfo::fromJson(item.toObject()));
         }
         emit centersLoaded(centros);
-    } else if (operation == "pending") {
+    } else if (operation == "pending" || operation == "pending-silent") {
         QVector<PacienteTemp> pacientes;
         for (const QJsonValue& item : body.value("patients").toArray()) {
             pacientes.append(PacienteTemp::fromJson(item.toObject()));

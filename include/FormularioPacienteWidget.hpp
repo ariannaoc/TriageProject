@@ -63,7 +63,6 @@ private slots:
     void onPosicionActualizada(const QGeoPositionInfo& info);
 #endif
     void onUbicacionSeleccionada(double latitud, double longitud);
-    void actualizarAsignacion();
     void enviarFormulario();
 
 private:
@@ -82,7 +81,6 @@ private:
     bool allowAmbulancia(NivelTriaje nivel) const;
 
     QVBoxLayout* layoutContenido = nullptr;
-    QHBoxLayout* layoutReferencia = nullptr;
     QHBoxLayout* layoutBotones = nullptr;
     QButtonGroup* grupoAfectado = nullptr;
     QButtonGroup* grupoSexo = nullptr;
@@ -97,15 +95,19 @@ private:
     QLabel* lblCoordenadas;
     MapaSelectorWidget* mapaSelector;
 
-    QWidget* widgetSintomas;
-    FlowLayout* layoutSintomas;
-    QLabel* lblGuiaSintomas;
+    QWidget* widgetCategorias = nullptr;
+    QWidget* widgetPanelSintomas = nullptr;
+    QWidget* widgetSintomas = nullptr;
+    FlowLayout* layoutCategorias = nullptr;
+    FlowLayout* layoutSintomas = nullptr;
+    QLabel* lblCategoriaSeleccionada = nullptr;
+    QPushButton* btnCambiarCategoria = nullptr;
+    QLabel* lblGuiaSintomas = nullptr;
 
-    QLabel* lblAsignacion;
-    QLabel* lblEstadoFormulario;
+    QLabel* lblEstadoFormulario = nullptr;
 
-    QPushButton* btnEvaluar;
-    QPushButton* btnVolver;
+    QPushButton* btnEvaluar = nullptr;
+    QPushButton* btnVolver = nullptr;
 
     ApiClient* api = nullptr;
     QNetworkAccessManager redUbicacion;

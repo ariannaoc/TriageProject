@@ -180,6 +180,16 @@ void testTriajeFronteraInfantil(const MotorTriaje& motor)
           r5.puntuacion_factores_riesgo == 0  && r5.nivel_final == NivelTriaje::II);
 }
 
+void testTriajeEdadDesconocida(const MotorTriaje& motor)
+{
+    // Edad 0 = no informada: no aplica AGE_INFANT ni RF_PREGNANCY por edad.
+    auto r = motor.evaluar({{4, {403}}}, 0, 'F', {"RF_PREGNANCY"});
+    check("Triaje edad desconocida (0): omite reglas de edad y embarazo (65, II)",
+          r.puntuacion_factores_riesgo == 0 &&
+          r.puntuacion_categoria_ganadora == 65 &&
+          r.nivel_final == NivelTriaje::II);
+}
+
 // -----------------------------------------------------------------------------
 // Tests del motor de enrutamiento
 // -----------------------------------------------------------------------------
@@ -286,6 +296,7 @@ int main()
     testTriajePregnancyHombre(motor);
     testTriajePregnancyMujer(motor);
     testTriajeFronteraInfantil(motor);
+    testTriajeEdadDesconocida(motor);
 
     std::cout << "\n=== TESTS DEL MOTOR DE ENRUTAMIENTO ===\n";
     testEnrutamientoNivelI(motor, gestor);
