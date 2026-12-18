@@ -153,6 +153,10 @@ if(NOT ANDROID)
         OpenSSL::Crypto
         pthread
     )
+    
+     if(WIN32)
+          target_link_libraries(triage_api PRIVATE ws2_32)
+         endif()
 
     add_executable(test_motores
         tests/test_motores.cpp

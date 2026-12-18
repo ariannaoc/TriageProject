@@ -34,7 +34,12 @@ std::string marcaTiempo() {
     const auto ahora = std::chrono::system_clock::now();
     const std::time_t tiempo = std::chrono::system_clock::to_time_t(ahora);
     std::tm tm{};
+ 
+#ifdef _WIN32
+    localtime_s(&tm, &tiempo);
+#else
     localtime_r(&tiempo, &tm);
+#endif
     std::ostringstream salida;
     salida << std::put_time(&tm, "%Y-%m-%d %H:%M:%S");
     return salida.str();
@@ -324,7 +329,7 @@ bool inicializarBase(const fs::path& rutaDb, const fs::path& directorioDatos, co
     }
 
     sqlite3* db = nullptr;
-    if (sqlite3_open(rutaDb.c_str(), &db) != SQLITE_OK) {
+    if (sqlite3_open(rutaDb.u8string().c_str(), &db) != SQLITE_OK) {
         std::cerr << "No se pudo abrir la base de datos: " << sqlite3_errmsg(db) << std::endl;
         sqlite3_close(db);
         return false;
@@ -441,7 +446,12 @@ bool parsearIsoUtc(const std::string& texto, std::time_t& salida)
     tm.tm_hour = hora;
     tm.tm_min = minuto;
     tm.tm_sec = segundo;
+    
+#ifdef _WIN32
+    const std::time_t base = _mkgmtime(&tm);
+#else
     const std::time_t base = timegm(&tm);
+#endif
     if (base == static_cast<std::time_t>(-1)) {
         return false;
     }
@@ -454,7 +464,11 @@ std::string fechaUtcActualIso()
     const auto ahora = std::chrono::system_clock::now();
     const std::time_t tiempo = std::chrono::system_clock::to_time_t(ahora);
     std::tm tm{};
+#ifdef _WIN32
+    gmtime_s(&tm, &tiempo);
+#else
     gmtime_r(&tiempo, &tm);
+#endif
     char buffer[32];
     if (std::strftime(buffer, sizeof(buffer), "%Y-%m-%dT%H:%M:%SZ", &tm) == 0) {
         return "";
