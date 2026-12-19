@@ -37,7 +37,6 @@
 #include <QPixmap>
 #include <QPushButton>
 #include <QScrollArea>
-#include <QScroller>
 #include <QSizePolicy>
 #include <QShortcut>
 #include <QStringList>
@@ -303,8 +302,8 @@ void MainWindow::resizeEvent(QResizeEvent* event) {
     }
 #endif
 
-    // En móvil se ocultan las barras laterales de desplazamiento: el gesto
-    // táctil (QScroller) sigue funcionando y el contenido gana todo el ancho.
+    // La barra vertical se muestra solo cuando el contenido desborda, como en
+    // la versión estable; no se capturan eventos táctiles ni se usa QScroller.
     const bool cambioModo = !modoMovilInicializado || esMovil != ultimoModoMovil;
     if (cambioModo) {
         for (auto* area : findChildren<QScrollArea*>()) {
@@ -1095,7 +1094,7 @@ void MainWindow::ajustarLayoutAccionesTabla(bool movil) {
 void MainWindow::reconstruirTablaPacientes() {
     tablaPendientes->setRowCount(0);
     filasPacientes.clear();
-    const bool movil = width() < 768;
+    const bool movil = UiResponsive::esModoMovil(this);
 
     auto agregarFila = [this, movil](int id, const QString& cedula, const QString& nombre, int edad,
                                      int nivel, int puntaje, const QString& sintomas,

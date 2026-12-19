@@ -301,6 +301,36 @@ QScrollArea#scrollLogin > QWidget#qt_scrollarea_viewport {
     border: none;
 }
 
+QScrollBar:vertical {
+    background: #E2E8F0;
+    width: 16px;
+    margin: 0px;
+    border: none;
+    border-radius: 8px;
+}
+
+QScrollBar::handle:vertical {
+    background: #64748B;
+    min-height: 40px;
+    border-radius: 8px;
+}
+
+QScrollBar::handle:vertical:hover {
+    background: #475569;
+}
+
+QScrollBar::add-line:vertical,
+QScrollBar::sub-line:vertical {
+    height: 0px;
+    border: none;
+    background: none;
+}
+
+QScrollBar::add-page:vertical,
+QScrollBar::sub-page:vertical {
+    background: transparent;
+}
+
 QHeaderView::section {
     background: #F8FAFC;
     color: #475569;

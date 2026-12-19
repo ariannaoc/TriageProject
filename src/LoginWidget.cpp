@@ -263,7 +263,7 @@ void LoginWidget::resizeEvent(QResizeEvent* event) {
         UiResponsive::actualizarFondoEscalado(lblFondo);
         lblFondo->lower();
     }
-    const bool esMovil = width() < 768;
+    const bool esMovil = UiResponsive::esModoMovil(this);
 
 for (auto* f : findChildren<QFormLayout*>()) {
     f->setRowWrapPolicy(esMovil ? QFormLayout::WrapAllRows : QFormLayout::DontWrapRows);

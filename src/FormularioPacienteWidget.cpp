@@ -29,7 +29,6 @@
 #include <QPixmap>
 #include <QPointer>
 #include <QScrollArea>
-#include <QScroller>
 #include <QSizePolicy>
 #include <QStringList>
 #include <QUrl>
@@ -186,7 +185,6 @@ void FormularioPacienteWidget::configurarUI() {
     scrollArea->setObjectName("scrollFormulario");
     scrollArea->setWidgetResizable(true);
     scrollArea->setFrameShape(QFrame::NoFrame);
-    scrollArea->viewport()->setAttribute(Qt::WA_AcceptTouchEvents, true);
 
     auto* widgetContenido = new QWidget();
     widgetContenido->setObjectName("contenidoFormulario");
@@ -1540,7 +1538,6 @@ void FormularioPacienteWidget::aplicarEstilos() {
         scroll->setStyleSheet("QScrollArea { background: transparent; border: none; }");
         if (scroll->viewport() != nullptr) {
             scroll->viewport()->setStyleSheet("background: transparent;");
-            scroll->viewport()->setAttribute(Qt::WA_AcceptTouchEvents, true);
         }
         if (QWidget* contenedor = scroll->widget()) {
             contenedor->setStyleSheet("background: transparent;");

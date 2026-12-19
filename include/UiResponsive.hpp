@@ -7,8 +7,6 @@
 #include <QPixmap>
 #include <QRect>
 #include <QScreen>
-#include <QScroller>
-#include <QScrollerProperties>
 #include <QSize>
 #include <QWidget>
 
@@ -53,38 +51,17 @@ inline QRect areaDisponible(const QWidget* widget) {
     return pantalla != nullptr ? pantalla->availableGeometry() : QRect(0, 0, 1024, 768);
 }
 
-// Deja cualquier área desplazable lista para gestos táctiles. En móvil se
-// ocultan ambas barras y el desplazamiento queda a cargo de QScroller; en
-// escritorio se conserva la barra vertical como respaldo.
+// Restaura el comportamiento de la versión con barra lateral visible: el
+// desplazamiento se hace con la barra vertical del área, sin capturar eventos
+// táctiles ni registrar gestos de QScroller.
 inline void configurarScroll(QAbstractScrollArea* area, bool movil) {
+    Q_UNUSED(movil);
     if (area == nullptr) {
         return;
     }
     area->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
-    const Qt::ScrollBarPolicy vertical =
-        movil ? Qt::ScrollBarAlwaysOff : Qt::ScrollBarAsNeeded;
-    if (area->verticalScrollBarPolicy() != vertical) {
-        area->setVerticalScrollBarPolicy(vertical);
-    }
-    if (QWidget* viewport = area->viewport()) {
-        if (!viewport->testAttribute(Qt::WA_AcceptTouchEvents)) {
-            viewport->setAttribute(Qt::WA_AcceptTouchEvents, true);
-        }
-        QScroller* scroller = QScroller::scroller(viewport);
-        if (scroller == nullptr) {
-            QScroller::grabGesture(viewport, QScroller::TouchGesture);
-            scroller = QScroller::scroller(viewport);
-        }
-        if (scroller != nullptr &&
-            !viewport->property("triageScrollerConfigurado").toBool()) {
-            QScrollerProperties propiedades = scroller->scrollerProperties();
-            propiedades.setScrollMetric(QScrollerProperties::VerticalOvershootPolicy,
-                                        QScrollerProperties::OvershootAlwaysOff);
-            propiedades.setScrollMetric(QScrollerProperties::HorizontalOvershootPolicy,
-                                        QScrollerProperties::OvershootAlwaysOff);
-            scroller->setScrollerProperties(propiedades);
-            viewport->setProperty("triageScrollerConfigurado", true);
-        }
+    if (area->verticalScrollBarPolicy() != Qt::ScrollBarAsNeeded) {
+        area->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
     }
 }
 
