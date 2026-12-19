@@ -80,6 +80,18 @@ fs::path directorioEjecutable(const char* argv0) {
 fs::path raizProyecto(const fs::path& directorio) {
     fs::path actual = directorio;
     for (int nivel = 0; nivel < 3; ++nivel) {
+        if (fs::is_regular_file(actual / "CMakeLists.txt") &&
+            fs::is_directory(actual / "data")) {
+            return actual;
+        }
+        const fs::path padre = actual.parent_path();
+        if (padre.empty() || padre == actual) {
+            break;
+        }
+        actual = padre;
+    }
+    actual = directorio;
+    for (int nivel = 0; nivel < 3; ++nivel) {
         if (fs::is_directory(actual / "data")) {
             return actual;
         }

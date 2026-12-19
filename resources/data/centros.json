@@ -83,6 +83,62 @@
       "capacidad_total": 5,
       "capacidad_disponible": 5,
       "cola_actual": 0
+    },
+    {
+      "center_id": 7,
+      "name": "IVSS Hospital Dr. Tulio Carnevalli Salvatierra",
+      "type": "Hospital Tipo II",
+      "max_level": 2,
+      "capacity": 50,
+      "location": "Av. Las Américas, Mérida",
+      "latitude": 8.5887,
+      "longitude": -71.1641,
+      "nivel_complejidad": 3,
+      "capacidad_total": 50,
+      "capacidad_disponible": 50,
+      "cola_actual": 4
+    },
+    {
+      "center_id": 8,
+      "name": "Hospital San Juan de Dios",
+      "type": "Hospital Tipo II",
+      "max_level": 2,
+      "capacity": 40,
+      "location": "Mérida, Estado Mérida",
+      "latitude": 8.5658,
+      "longitude": -71.2064,
+      "nivel_complejidad": 3,
+      "capacidad_total": 40,
+      "capacidad_disponible": 40,
+      "cola_actual": 3
+    },
+    {
+      "center_id": 9,
+      "name": "CAMIULA (Centro de Atención Médica Integral ULA)",
+      "type": "Ambulatorio Urbano Tipo III",
+      "max_level": 3,
+      "capacity": 20,
+      "location": "Av. Urdaneta, Sector El Encanto, Antigua Maternidad, Mérida",
+      "latitude": 8.5869,
+      "longitude": -71.1592,
+      "nivel_complejidad": 2,
+      "capacidad_total": 20,
+      "capacidad_disponible": 20,
+      "cola_actual": 0
+    },
+    {
+      "center_id": 10,
+      "name": "Ambulatorio Urbano Tipo III Los Curos",
+      "type": "Ambulatorio Urbano Tipo III",
+      "max_level": 3,
+      "capacity": 20,
+      "location": "Urbanización Los Curos, Mérida",
+      "latitude": 8.5642,
+      "longitude": -71.2013,
+      "nivel_complejidad": 2,
+      "capacidad_total": 20,
+      "capacidad_disponible": 20,
+      "cola_actual": 0
     }
   ]
 }

@@ -8,12 +8,17 @@ APK se conecta a él por la red local usando la IP del equipo donde corre.
 
 ## 1. Requisitos
 
-- Linux con CMake y compilador C++17.
-- Qt6 con los componentes `Widgets`, `Sql` y `Network`.
+- Linux, macOS o Windows con CMake y compilador C++17.
+- Qt6 con los componentes `Widgets`, `Sql`, `Network` y `Multimedia` (para QR, activado por defecto).
+- `pkg-config` y ZBar (`libzbar-dev` en Ubuntu/Debian, `brew install zbar` en macOS) si se compila con QR.
 - Designar (`DesignarConfig.cmake`).
 - SQLite3.
 - OpenSSL.
-- `pthread`.
+- CMake `Threads` (`Threads::Threads`).
+
+Con `-DTRIAGE_ENABLE_QR=OFF` se omiten `Multimedia`, `pkg-config` y ZBar en escritorio.
+
+En macOS, las dependencias se instalan con Homebrew y OpenSSL requiere `OPENSSL_ROOT_DIR`; consulta la sección macOS de `instrucciones_compilacion.md`.
 
 En este entorno ya están instalados. El servidor `triage_api` solo se genera
 en compilaciones de escritorio, porque en `CMakeLists.txt` está dentro del
@@ -24,7 +29,7 @@ bloque `if(NOT ANDROID)`.
 Desde la raíz del proyecto:
 
 ```bash
-cd "$HOME/Escritorio/TriageProject"
+cd /ruta/a/TriageProject
 
 cmake -S . -B build
 cmake --build build --target triage_api -j2
@@ -45,7 +50,7 @@ build/triage_api
 ## 3. Ejecutar el servidor
 
 ```bash
-cd "$HOME/Escritorio/TriageProject"
+cd /ruta/a/TriageProject
 ./build/triage_api
 ```
 
@@ -113,10 +118,18 @@ curl -X POST http://127.0.0.1:8081/api/login \
   -d '{"username":"iahula_admin","password":"admin123"}'
 ```
 
-Usuarios de prueba creados por `scripts/seed.sql`:
+Usuarios de prueba creados por `scripts/seed.sql` (10 centros):
 
 - `iahula_admin` / `admin123`
 - `sorjuana_admin` / `123456`
+- `elllano_admin` / `123456`
+- `sanjacinto_admin` / `123456`
+- `arquidiocesano_adm` / `123456`
+- `lacarabobo_admin` / `123456`
+- `ivss_admin` / `123456`
+- `sanjuandedios_adm` / `123456`
+- `camiula_admin` / `123456`
+- `loscuros_admin` / `123456`
 
 ## 6. Base de datos y datos iniciales
 
@@ -127,10 +140,10 @@ Base de datos Triage: /ruta/al/proyecto/data/triage.db
 Pacientes temporales: /ruta/al/proyecto/data/temp_patients.json
 ```
 
-El servidor busca una carpeta `data/` desde la ubicación del ejecutable hacia
-arriba. Por eso puede usar `data/triage.db` en la raíz del proyecto o
-`build/data/triage.db` si esa carpeta existe. Usa la ruta que aparece en el
-mensaje de arranque.
+El servidor identifica la raíz del proyecto subiendo desde la ubicación del
+ejecutable hasta encontrar `CMakeLists.txt` y la carpeta `data/`. Por eso, al
+ejecutar `build/triage_api`, usa `data/triage.db` en la raíz del proyecto
+(además imprime la ruta exacta al arrancar).
 
 Al arrancar, el servidor:
 
@@ -138,6 +151,12 @@ Al arrancar, el servidor:
 2. Crea la base de datos si no existe.
 3. Si faltan las tablas, aplica `scripts/database_setup.sql`.
 4. Si la tabla `centers` está vacía, aplica `scripts/seed.sql`.
+
+El seed deja datos de ejemplo en las cuatro tablas: 10 centros, 10 usuarios,
+11 pacientes y 11 registros de triaje. Los pacientes y registros usan fechas
+relativas a `datetime('now')` para que las tendencias de 7 días sigan
+mostrando información en cualquier fecha, y la capacidad de cada centro queda
+descontada según los pacientes admitidos.
 
 Los scripts se buscan en estas ubicaciones:
 
@@ -152,26 +171,25 @@ Lo mismo aplica para `seed.sql`.
 
 ### Reiniciar la base de datos
 
-Detén el servidor con `Ctrl+C` y elimina la base usando la ruta que mostró al
-arrancar. Puede ser `data/triage.db` o `build/data/triage.db`:
+Detén el servidor con `Ctrl+C`, elimina la base `data/triage.db` y vuelve a
+arrancar:
 
 ```bash
-rm "<ruta-de-la-base-de-datos>"
+rm -f data/triage.db
 ./build/triage_api
 ```
 
 Al volver a arrancar se recrea el esquema y se cargan los datos de prueba.
+El seed solo se ejecuta si `centers` está vacía, por lo que borrar el archivo
+es la forma de recargar los datos iniciales.
 
-El archivo `temp_patients.json` está en la misma carpeta que la base de datos.
-Si usas la copia de la raíz del proyecto (`data/temp_patients.json`) y quieres
-restaurarla:
+`data/temp_patients.json` está en la misma carpeta que la base de datos. Para
+restaurar la copia versionada si se modificó durante las pruebas:
 
 ```bash
 git checkout -- data/temp_patients.json
 ```
 
-Si usas `build/data/temp_patients.json`, esa carpeta es generada y no está
-versionada; puedes borrarla o dejarla, el servidor la recrea cuando haga falta.
 Los pacientes pendientes con `created_at` de más de 72 horas (o con fecha
 inválida) se eliminan automáticamente al arrancar y en cada consulta/registro
 de pendientes; el servidor guarda `created_at` en UTC al registrar un paciente.

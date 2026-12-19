@@ -5,14 +5,16 @@
 
   <p><strong>Sistema de Triaje Distribuido para la ciudad de Mérida</strong></p>
 
-  <p>C++17 &middot; Qt6 &middot; API REST &middot; SQLite3 &middot; Windows &middot; Linux &middot; Android</p>
+  <p>C++17 &middot; Qt6 &middot; API REST &middot; SQLite3 &middot; Windows &middot; macOS &middot; Linux &middot; Android</p>
 
   <p>
     <a href="https://docs.google.com/document/d/1Nl5UUs62w-ipdWaBV45ndDVfPUu4FhhkEYKTcXSimkQ/edit?tab=t.0#heading=h.d6f6s1u2oyk5"><strong>Documentación del proyecto</strong></a>
     &middot;
     <a href="./docs/manual_usuario.pdf"><strong>Manual de usuario</strong></a>
     &middot;
-    <a href="instrucciones_compilacion.md"><strong>Guía de compilación APK</strong></a>
+     <a href="./docs/dossier.pdf"><strong>Dossier</strong></a>
+    &middot;
+    <a href="instrucciones_compilacion.md"><strong>Guía de compilación</strong></a>
   </p>
 
   <p><em>Proyecto académico desarrollado para la asignatura Programación 3</em></p>
@@ -36,7 +38,7 @@ A través de un formulario intuitivo, el usuario ingresa sus datos (o los de la 
 * **Asignación geográfica:** Búsqueda y asignación del centro de salud más cercano en la ciudad de Mérida según la urgencia.
 * **Arquitectura distribuida:** Comunicación desacoplada entre el frontend y el backend (`triage_api`) mediante una API REST con soporte CORS para escritorio y Android.
 * **Gestión de pacientes:** Registro de pacientes temporales (con expiración automática a las 72 horas y detección de duplicados), admisión, altas y consulta de tendencias por centro.
-* **Multiplataforma:** Diseñado en Qt6 para compilar en Windows, Linux y Android.
+* **Multiplataforma:** Diseñado en Qt6 para compilar en Windows, macOS, Linux y Android.
 
 ---
 
@@ -45,7 +47,7 @@ A través de un formulario intuitivo, el usuario ingresa sus datos (o los de la 
 ## Arquitectura del sistema
 
 ```text
-[ Cliente Qt6 (Windows / Linux / Android) ]
+[ Cliente Qt6 (Windows / macOS / Linux / Android) ]
                     │
                     ▼  (HTTP / REST - JSON :8081)
           [ Servidor triage_api ]
@@ -60,20 +62,22 @@ A través de un formulario intuitivo, el usuario ingresa sus datos (o los de la 
 | Componente | Tecnología |
 | :--- | :--- |
 | Lenguaje | C++17 |
-| Interfaz y multiplataforma | Qt 6.12.0 (`Widgets`, `Sql`, `Network`) |
+| Interfaz y multiplataforma | Qt 6.2+ (`Widgets`, `Sql`, `Network`, `Multimedia`) |
 | Librería de diseño | Designar (`DeSiGNAR-4.0.0`) |
-| Sistema de compilación | CMake (`3.30.5`) |
+| Sistema de compilación | CMake (`≥ 3.20`; `3.30.5` para Android) |
 | Base de datos | SQLite3 + `temp_patients.json` |
-| Red y seguridad | HTTP / REST, OpenSSL, `pthread` |
+| Red y seguridad | HTTP / REST, OpenSSL, CMake `Threads` |
 | Android | SDK, NDK `android-ndk-r27c`, JDK 17, `adb` |
-| Plataformas soportadas | Windows, Linux y Android (`arm64-v8a`) |
+| Plataformas soportadas | Windows, macOS, Linux y Android (`arm64-v8a`) |
 
 ## Requisitos previos
 
-### Servidor (Linux / Escritorio)
+### Servidor (Linux / macOS / Windows)
 * CMake y compilador compatible con C++17.
-* Qt6 con los componentes `Widgets`, `Sql` y `Network`.
-* Designar (`DesignarConfig.cmake`), SQLite3, OpenSSL y `pthread`.
+* Qt6 con los componentes `Widgets`, `Sql`, `Network` y `Multimedia` (este último necesario para QR, activado por defecto).
+* Designar (`DesignarConfig.cmake`), SQLite3, OpenSSL, CMake `Threads`, `pkg-config` y ZBar (`libzbar-dev` en Ubuntu/Debian; `brew install zbar` en macOS).
+* Si no se instala ZBar/Multimedia, se puede compilar con `-DTRIAGE_ENABLE_QR=OFF`.
+* En macOS, las instrucciones completas con Homebrew, `Info.plist`, permisos de cámara/ubicación y bundle `.app` están en [instrucciones_compilacion.md](instrucciones_compilacion.md#4-compilación-y-ejecución-en-macos).
 
 ### Cliente Android (APK)
 * Qt 6.12.0 para Android (`$HOME/Qt/6.12.0/android_arm64_v8a`) y ruta host (`$HOME/Qt/6.12.0/gcc_64`).
@@ -110,10 +114,10 @@ Para ver cada petición HTTP durante el desarrollo (sin exponer contraseñas ni 
 Puedes verificar que responde con:
 
 ```bash
-curl [http://127.0.0.1:8081/api/health](http://127.0.0.1:8081/api/health)
+curl http://127.0.0.1:8081/api/health
 ```
 
-> Para detalles sobre variables de entorno (`TRIAGE_DATA_DIR`, `TRIAGE_DB_PATH`), reinicio de base de datos o solución de problemas, consulta [CORRER_SERVIDOR.md](CORRER_SERVIDOR.md).
+> Para detalles sobre variables de entorno (`TRIAGE_DATA_DIR`, `TRIAGE_DB_PATH`), reinicio de base de datos o solución de problemas, consulta [CORRER_SERVIDOR.md](docs/references/CORRER_SERVIDOR.md).
 
 ### 3. Compilar la APK (Android)
 
@@ -142,13 +146,28 @@ $HOME/Android/Sdk/platform-tools/adb install -r \
 
 Asegúrate de que el teléfono y la PC estén en la misma red Wi-Fi y de permitir el puerto `8081` en el firewall (`sudo ufw allow 8081/tcp`).
 
-> Para cambiar la IP, verificar el APK o resolver errores de instalación, consulta [COMPILAR_APK.md](COMPILAR_APK.md).
+> Para cambiar la IP, verificar el APK o resolver errores de instalación, consulta [COMPILAR_APK.md](docs/references/COMPILAR_APK.md).
 
-### 4. Compilar el cliente de escritorio (Windows / Linux)
+### 4. Compilar el cliente de escritorio (Windows / macOS / Linux)
 
 1. Abre el archivo `CMakeLists.txt` en **Qt Creator**.
 2. Selecciona el kit de escritorio **Desktop Qt 6.x**.
 3. Compila y ejecuta (`Ctrl + R`).
+
+En macOS, CMake genera `build/TriageProject.app`. Para ejecutarlo desde Terminal:
+
+```bash
+open build/TriageProject.app
+```
+
+Si necesitas configurar otra IP del servidor, usa el ejecutable interno para heredar `TRIAGE_API_URL`:
+
+```bash
+TRIAGE_API_URL="http://127.0.0.1:8081" \
+  ./build/TriageProject.app/Contents/MacOS/TriageProject
+```
+
+La compilación completa en macOS, incluyendo Homebrew, DeSiGNAR, ZBar, OpenSSL y permisos, está en [instrucciones_compilacion.md](instrucciones_compilacion.md#4-compilación-y-ejecución-en-macos).
 
 ## Endpoints de la API
 
@@ -167,7 +186,12 @@ Asegúrate de que el teléfono y la PC estén en la misma red Wi-Fi y de permiti
 
 ## Datos de prueba
 
-Al arrancar por primera vez, el servidor crea automáticamente la base de datos (`data/triage.db`) y carga los datos iniciales desde `scripts/database_setup.sql` y `scripts/seed.sql`.
+Al arrancar por primera vez, el servidor crea automáticamente la base de datos (`data/triage.db`) y carga los datos iniciales desde `scripts/database_setup.sql` y `scripts/seed.sql`. El seed llena todas las tablas (`centers`, `users`, `patients` y `triage_records`) con datos de ejemplo y fechas recientes para las tendencias.
+
+Credenciales de prueba (todos los centros tienen usuario `ADMIN`):
 
 * `iahula_admin` / `admin123`
 * `sorjuana_admin` / `123456`
+* `elllano_admin`, `sanjacinto_admin`, `arquidiocesano_adm`, `lacarabobo_admin`, `ivss_admin`, `sanjuandedios_adm`, `camiula_admin`, `loscuros_admin` / `123456`
+
+El seed solo se aplica si la tabla `centers` está vacía; para regenerar la base borra `data/triage.db` y vuelve a ejecutar `./build/triage_api`.

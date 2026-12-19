@@ -20,6 +20,7 @@ if(TRIAGE_ENABLE_QR)
     include_directories(include/libs)
 endif()
 if(NOT ANDROID)
+    find_package(Threads REQUIRED)
     find_package(SQLite3 REQUIRED)
     if(TRIAGE_ENABLE_QR)
         find_package(PkgConfig REQUIRED)
@@ -129,6 +130,18 @@ if(ANDROID)
     )
 endif()
 
+if(APPLE AND NOT ANDROID)
+    set_target_properties(TriageProject PROPERTIES
+        MACOSX_BUNDLE TRUE
+        MACOSX_BUNDLE_INFO_PLIST "${CMAKE_CURRENT_SOURCE_DIR}/cmake/macos/Info.plist.in"
+        MACOSX_BUNDLE_BUNDLE_NAME "TriageMe"
+        MACOSX_BUNDLE_GUI_IDENTIFIER "org.triageme.TriageProject"
+        MACOSX_BUNDLE_BUNDLE_VERSION "1"
+        MACOSX_BUNDLE_SHORT_VERSION_STRING "1.0.0"
+        MACOSX_BUNDLE_COPYRIGHT "Triforce Programmers"
+    )
+endif()
+
 if(Qt6Positioning_FOUND)
     target_compile_definitions(TriageProject PRIVATE HAVE_QT_POSITIONING)
     target_link_libraries(TriageProject PRIVATE Qt6::Positioning)
@@ -151,7 +164,7 @@ if(NOT ANDROID)
     target_link_libraries(triage_api PRIVATE
         SQLite::SQLite3
         OpenSSL::Crypto
-        pthread
+        Threads::Threads
     )
 
     add_executable(test_motores

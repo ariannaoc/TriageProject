@@ -84,7 +84,7 @@ tu conexión activa.
 Ejecutar siempre desde la raíz del proyecto:
 
 ```bash
-cd "$HOME/Escritorio/TriageProject"
+cd /ruta/a/TriageProject
 ```
 
 Para una compilación desde cero, borrar la carpeta generada:
